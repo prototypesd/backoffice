@@ -56,6 +56,49 @@ export function evaluarGarante(perfil: PerfilRequisitos) {
   };
 }
 
+export function obtenerDecisionGarante(
+  perfil: PerfilRequisitos,
+) {
+  if (perfil.garante.decision) {
+    return perfil.garante.decision;
+  }
+
+  if (perfil.garante.requerido) {
+    return "REQUIERE";
+  }
+
+  return evaluarGarante(perfil).requiereRevision
+    ? "PENDIENTE"
+    : "NO_REQUIERE";
+}
+
+export function validarDecisionGarante(
+  perfil: PerfilRequisitos,
+): boolean {
+  const revision = evaluarGarante(perfil);
+  const garante = perfil.garante;
+  const decision = obtenerDecisionGarante(perfil);
+
+  if (decision === "PENDIENTE") {
+    return false;
+  }
+
+  if (decision === "NO_REQUIERE") {
+    return !garante.requerido && (
+      !revision.requiereRevision ||
+      Boolean(garante.justificacion?.trim())
+    );
+  }
+
+  return garante.requerido && (
+    garante.vivienda === "PROPIA" ||
+    (
+      garante.vivienda === "FAMILIAR" &&
+      garante.familiarPrimerGrado === true
+    )
+  );
+}
+
 export function generarRequisitos(
   perfil: PerfilRequisitos,
 ): GrupoRequisitos[] {

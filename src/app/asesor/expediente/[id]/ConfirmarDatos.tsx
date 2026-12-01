@@ -16,6 +16,8 @@ import {
 
 import {
   evaluarGarante,
+  obtenerDecisionGarante,
+  validarDecisionGarante,
 } from "../../domain/requisitos/requisitos.engine";
 
 import type {
@@ -23,6 +25,7 @@ import type {
   TipoActividad,
   TipoVivienda,
   MotivoGarante,
+  DecisionGarante,
 } from "../../domain/requisitos/requisitos.types";
 
 import s from "./confirmar-datos.module.scss";
@@ -114,7 +117,29 @@ export default function ConfirmarDatos({
     if (bloqueado) return;
 
     onInvalidar();
-    setBorrador({ ...actual, ...cambios });
+    const siguiente = {
+      ...actual,
+      ...cambios,
+    };
+
+    const motivosAnteriores = evaluarGarante(actual)
+      .motivos.slice().sort().join("|");
+
+    const motivosNuevos = evaluarGarante(siguiente)
+      .motivos.slice().sort().join("|");
+
+    if (
+      motivosAnteriores !== motivosNuevos &&
+      !siguiente.garante.requerido
+    ) {
+      siguiente.garante = {
+        ...siguiente.garante,
+        decision: "PENDIENTE",
+        justificacion: undefined,
+      };
+    }
+
+    setBorrador(siguiente);
     setRevisado(false);
     setChecks({});
   }
@@ -153,17 +178,12 @@ export default function ConfirmarDatos({
 
   const revisionGarante = evaluarGarante(actual);
 
+  const decisionGarante =
+    obtenerDecisionGarante(actual);
+
   const garanteValido =
-    (!revisionGarante.requiereRevision ||
-      actual.garante.requerido) &&
-    (
-      !actual.garante.requerido ||
-      actual.garante.vivienda === "PROPIA" ||
-      (
-        actual.garante.vivienda === "FAMILIAR" &&
-        actual.garante.familiarPrimerGrado === true
-      )
-    );
+    validarDecisionGarante(actual);
+
 
   const pasivosValidos = actual.pasivos.every(
     pasivo => pasivo.entidad.trim().length > 0,
@@ -411,9 +431,9 @@ export default function ConfirmarDatos({
                   <strong>
                     {actual.garante.requerido
                       ? "Con garante"
-                      : revisionGarante.requiereRevision
+                      : decisionGarante === "PENDIENTE"
                         ? "Por revisar"
-                        : expediente.garantia ?? "Pendiente"}
+                        : "No requiere garante"}
                   </strong>
                 </td>
               </tr>
@@ -543,20 +563,78 @@ export default function ConfirmarDatos({
               </div>
             )}
 
-            <label className={s.inlineCheck}>
-              <input
-                type="checkbox"
+            <label className={s.editorField}>
+              Decisión del asesor
+
+              <select
+                className={s.editControl}
+                aria-label="Decisión del garante"
                 disabled={bloqueado}
-                checked={actual.garante.requerido}
-                onChange={e => actualizar({
-                  garante: {
-                    ...actual.garante,
-                    requerido: e.target.checked,
-                  },
-                })}
-              />
-              Se requiere garante
+                value={decisionGarante}
+                onChange={e => {
+                  const decision =
+                    e.target.value as DecisionGarante;
+
+                  actualizar({
+                    garante: {
+                      ...actual.garante,
+                      decision,
+                      requerido: decision === "REQUIERE",
+                      justificacion: undefined,
+                      vivienda:
+                        decision === "REQUIERE"
+                          ? actual.garante.vivienda
+                          : undefined,
+                      familiarPrimerGrado:
+                        decision === "REQUIERE"
+                          ? actual.garante.familiarPrimerGrado
+                          : undefined,
+                    },
+                  });
+                }}
+              >
+                <option value="PENDIENTE">
+                  Pendiente de revisión
+                </option>
+
+                <option value="REQUIERE">
+                  Se requiere garante
+                </option>
+
+                <option value="NO_REQUIERE">
+                  No se requiere garante
+                </option>
+              </select>
             </label>
+
+            {decisionGarante === "NO_REQUIERE" &&
+              revisionGarante.requiereRevision && (
+                <label className={s.editorField}>
+                  Justificación de la decisión
+
+                  <textarea
+                    className={s.editControl}
+                    rows={3}
+                    aria-label="Justificación del garante"
+                    placeholder="Registra el motivo de la decisión..."
+                    disabled={bloqueado}
+                    value={actual.garante.justificacion ?? ""}
+                    onChange={e => actualizar({
+                      garante: {
+                        ...actual.garante,
+                        decision: "NO_REQUIERE",
+                        requerido: false,
+                        justificacion: e.target.value,
+                      },
+                    })}
+                  />
+
+                  <small className={s.editorHelp}>
+                    Decisión de demostración, sujeta
+                    a validación de la política de Kivo.
+                  </small>
+                </label>
+              )}
 
             {actual.garante.requerido && (
               <>
@@ -605,8 +683,8 @@ export default function ConfirmarDatos({
 
             {!garanteValido && (
               <p className={s.editorWarning}>
-                Revisa la documentación y condición
-                del garante antes de continuar.
+                Completa la decisión del garante y su
+                documentación o justificación antes de continuar.
               </p>
             )}
           </div>

@@ -16,20 +16,16 @@ import DisbursementTracker from "./components/DisbursementTracker/DisbursementTr
 import { disbursementMock } from "./components/DisbursementTracker/disbursement.mock";
 
 const KPIS = [
-  { label: "Asignadas", value: 1, detail: "Por atender", icon: FileText, color: "#E1F2FC" },
-  { label: "En evaluación", value: 20, detail: "En proceso", icon: ListChecks, color: "#E9E4FA" },
-  { label: "Visitas", value: 4, detail: "Programadas", icon: MapPin, color: "#FCE5E5" },
-  { label: "En comité", value: 4, detail: "Pendientes", icon: Users, color: "#FFF0D4" },
-  { label: "Firma contrato", value: 7, detail: "Contrato y desembolso", icon: PenLine, color: "#E9E4FA" },
-  { label: "Desembolsadas", value: 5, detail: "Este año", icon: CircleCheck, color: "#DFF3E9" },
+  { label: "Asignadas", value: buscarSolicitudesDemo("", "Asignada").length, detail: "Por atender", icon: FileText, color: "#E1F2FC" },
+  { label: "En evaluación", value: buscarSolicitudesDemo("", "Evaluación").length, detail: "En proceso", icon: ListChecks, color: "#E9E4FA" },
+  { label: "Visitas", value: buscarSolicitudesDemo("", "Visita").length, detail: "Programadas", icon: MapPin, color: "#FCE5E5" },
+  { label: "En comité", value: buscarSolicitudesDemo("", "Comité").length, detail: "Pendientes", icon: Users, color: "#FFF0D4" },
+  { label: "Firma contrato", value: buscarSolicitudesDemo("", "Firma contrato").length, detail: "Contrato y desembolso", icon: PenLine, color: "#E9E4FA" },
+  { label: "Desembolsadas", value: buscarSolicitudesDemo("", "Desembolsada").length, detail: "Este año", icon: CircleCheck, color: "#DFF3E9" },
 ];
 
 
-const COBRANZAS = [
-  "Gonzalo Torrez Sirpa",
-  "Fabiola Rivera Vilca",
-  "Erika Carla Huanca Aliaga",
-];
+const COBRANZAS: string[] = [];
 
 
 function Counter({ value }: { value: number }) {
@@ -239,7 +235,7 @@ export default function AsesorDashboard() {
 
             <section className={s.card} id="cobranza">
               <div className={s.cardHeader}>
-                <h3>Cobranza para hoy (3)</h3>
+                <h3>Cobranza para hoy ({COBRANZAS.length})</h3>
               </div>
 
               <div className={s.tableScroll}>
@@ -254,6 +250,13 @@ export default function AsesorDashboard() {
                   </thead>
 
                   <tbody>
+                    {COBRANZAS.length === 0 && (
+                      <tr>
+                        <td colSpan={4} style={{ textAlign: "center", padding: "24px" }}>
+                          No tienes cobranzas pendientes.
+                        </td>
+                      </tr>
+                    )}
                     {COBRANZAS.map(nombre => (
                       <tr key={nombre}>
                         <td><strong>{nombre}</strong></td>
@@ -274,7 +277,7 @@ export default function AsesorDashboard() {
               </div>
 
               <div className={s.cardFooter}>
-                <span>Mostrando 3 de 3 clientes</span>
+                <span>Mostrando {COBRANZAS.length} de {COBRANZAS.length} clientes</span>
                 <button
                   className={s.primary}
                   onClick={() => setNotice("El módulo de cobranza está en preparación.")}
