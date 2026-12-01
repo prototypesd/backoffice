@@ -1,0 +1,8 @@
+.demo { margin-top: 10px; min-width: 0; }
+.controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11px; color:#b8bec6;
+ button { font:inherit; color:#d5dbe3; background:#222; border:1px solid #444; border-radius:7px; padding:5px 9px; cursor:pointer;
+ &[aria-pressed="true"] { background:#00aeff; color:#111; border-color:#00aeff; }
+ &:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+ }
+}
+.notice { font-size:11px; color:#b8bec6; margin-top:8px; line-height:1.5; }

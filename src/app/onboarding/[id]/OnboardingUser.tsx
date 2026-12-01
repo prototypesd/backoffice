@@ -13,7 +13,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ClipboardList,
-  CreditCard,
+  Banknote,
   Eye,
   FileText,
   Info,
@@ -417,7 +417,7 @@ export default function ExpedienteClient() {
           <section className={s.card} aria-labelledby="t-simulacion">
             <div className={s.cardHead}>
               <h2 id="t-simulacion" className={s.cardTitle}>
-                <CreditCard size={18} aria-hidden="true" />
+                <Banknote size={18} aria-hidden="true" />
                 Simulación del préstamo
               </h2>
             </div>

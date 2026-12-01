@@ -1,0 +1,715 @@
+$ink: #0b1220;
+$muted: #5b6577;
+$line: #e3e8ef;
+$bg: #f5f7fa;
+$blue: #00aeff;
+$blue100: #d4f1ff;
+$blue200: #aae4ff;
+$orange100: #ffeed4;
+$orange400: #ffbb55;
+
+.card {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 18px;
+  color: $ink;
+  container-type: inline-size;
+}
+
+.corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 84px;
+  height: 76px;
+  background: $blue100;
+  border-radius: 0 18px 0 28px;
+  display: grid;
+  place-items: center;
+  color: $ink;
+}
+
+.head {
+  padding-right: 72px;
+  margin-bottom: 24px;
+
+  h3 {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  p {
+    margin-top: 4px;
+    color: $muted;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+.goalbox {
+  padding: 18px;
+  border-radius: 14px;
+  background: #111;
+  color: #fff;
+}
+
+.goalTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  span {
+    font-size: 13px;
+    color: #b8bec6;
+  }
+
+  strong {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bar {
+  position: relative;
+  margin-top: 18px;
+  padding-bottom: 24px;
+}
+
+.barTrack {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: #2a2a2a;
+  overflow: hidden;
+}
+
+.real,
+.extra {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  animation: barIn .9s cubic-bezier(.2,.7,.2,1) both;
+}
+
+.real {
+  left: 0;
+  background: $blue;
+}
+
+.extra {
+  background: $blue200;
+  animation-delay: .35s;
+}
+
+.cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #111;
+}
+
+.mark {
+  position: absolute;
+  top: 15px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  &::before {
+    content: "";
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 5px solid #fff;
+  }
+
+  span {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+.goalFoot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #80d7ff;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.stat {
+  min-width: 0;
+  border: 1px solid;
+  border-radius: 14px;
+  padding: 14px 16px;
+
+  > strong {
+    display: block;
+    margin: 8px 0 4px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    overflow-wrap: anywhere;
+  }
+
+  > small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+    color: $muted;
+  }
+}
+
+.completed {
+  background: $blue100;
+  border-color: $blue200;
+}
+
+.projected {
+  background: $orange100;
+  border-color: #ffddaa;
+}
+
+.statTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.tile {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.chart {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.column {
+  min-width: 0;
+  text-align: center;
+}
+
+.plot {
+  position: relative;
+  height: 152px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  border-bottom: 1px solid $line;
+  outline-offset: 4px;
+
+  &:hover .tooltip,
+  &:focus-visible .tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+}
+
+.number {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  max-width: 56px;
+  overflow: hidden;
+  border-radius: 7px 7px 0 0;
+  transform-origin: bottom;
+  animation: grow .7s cubic-bezier(.2,.7,.2,1) both;
+}
+
+.stackReal {
+  background: $blue;
+}
+
+.stackProjected {
+  background: $orange400;
+}
+
+.empty {
+  font-size: 11px;
+  color: #84909f;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 5;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #111;
+  color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: .15s;
+  white-space: nowrap;
+  font-size: 12px;
+  text-align: left;
+
+  small {
+    display: block;
+    color: #d5dbe3;
+    margin-top: 3px;
+    font-size: 11px;
+  }
+}
+
+.column:last-child .tooltip {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+
+.column:last-child .plot:hover .tooltip,
+.column:last-child .plot:focus-visible .tooltip {
+  transform: translate(0, 0);
+}
+
+.week {
+  margin-top: 10px;
+  color: $muted;
+  font-size: 11px;
+  line-height: 1.5;
+
+  small {
+    display: block;
+    font-size: 10px;
+    color: #84909f;
+  }
+}
+
+.currentWeek {
+  font-weight: 600;
+  color: $ink;
+
+  small {
+    font-weight: 400;
+  }
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-top: 20px;
+  border: 1px solid $line;
+  border-radius: 14px;
+  background: $bg;
+
+  > strong {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+  }
+}
+
+.totalIcon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 10px;
+}
+
+.totalText {
+  flex: 1;
+  min-width: 130px;
+
+  > span {
+    font-size: 13px;
+    font-weight: 500;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 5px;
+  color: $muted;
+  font-size: 11px;
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+}
+
+.blueDot {
+  background: $blue;
+}
+
+.orangeDot {
+  background: $orange400;
+}
+
+@keyframes barIn {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@container (max-width: 380px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chart {
+    gap: 6px;
+  }
+
+  .total > strong {
+    width: 100%;
+    text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .real,
+  .extra,
+  .stack {
+    animation: none;
+  }
+
+  .tooltip {
+    transition: none;
+  }
+}
+
+
+/* ===== META COMERCIAL HERO ===== */
+
+.goalCard {
+  margin-bottom: 24px;
+  padding: 20px 24px;
+
+  .head {
+    margin-bottom: 16px;
+
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+  }
+
+  .corner {
+    width: 72px;
+    height: 60px;
+
+    svg {
+      width: 27px;
+      height: 27px;
+    }
+  }
+}
+
+.goalLayout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.25fr)
+    minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.goalLayout .goalbox {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 130px;
+}
+
+.goalLayout .stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.goalLayout .stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px 16px;
+
+  > strong {
+    font-size: clamp(20px, 1.6vw, 28px);
+    margin: 12px 0 6px;
+  }
+}
+
+.goalLayout .statTop {
+  font-size: 13px;
+}
+
+.goalLayout .goalTop strong {
+  font-size: 28px;
+}
+
+.projectionCard {
+  .head {
+    margin-bottom: 16px;
+  }
+
+  .chart {
+    margin-top: 12px;
+  }
+
+  .plot {
+    height: 160px;
+  }
+
+  .total {
+    margin-top: 16px;
+  }
+}
+
+/* Adaptacion al espacio real del contenedor */
+
+@container (max-width: 850px) {
+  .goalLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 420px) {
+  .goalLayout .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .goalLayout .goalTop strong {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 900px) {
+  .goalCard {
+    padding: 16px;
+  }
+}
+
+
+/* ===== COMPACT COMMERCIAL GOAL ===== */
+
+.goalCard {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  margin-bottom: 20px;
+
+  > .head,
+  > .corner {
+    display: none;
+  }
+}
+
+.compactGoal {
+  padding: 16px 24px;
+  border-radius: 18px;
+  background: #111111;
+  color: #fff;
+}
+
+.compactHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.compactTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  svg {
+    color: #00aeff;
+  }
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  > span {
+    font-size: 12px;
+    color: #b8bec6;
+  }
+}
+
+.compactStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #80d7ff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.compactMetrics {
+  display: grid;
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 14px 0;
+
+  > div {
+    min-width: 0;
+  }
+
+  small {
+    display: block;
+    color: #b8bec6;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  strong {
+    display: block;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.highlight {
+  color: #80d7ff;
+}
+
+.compactTrack {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: #333333;
+  overflow: hidden;
+}
+
+/* Recuperar el card analitico completo */
+
+.projectionCard {
+  .goalLayout {
+    display: block;
+  }
+
+  .goalLayout .goalbox {
+    min-height: 0;
+    display: block;
+  }
+
+  .goalLayout .stats {
+    margin-top: 16px;
+    gap: 12px;
+  }
+
+  .goalLayout .stat {
+    display: block;
+    padding: 14px 16px;
+
+    > strong {
+      font-size: 22px;
+      margin: 8px 0 4px;
+    }
+  }
+
+  .chart {
+    margin-top: 24px;
+  }
+}
+
+@container (max-width: 380px) {
+  .projectionCard .goalLayout .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 600px) {
+  .compactGoal {
+    padding: 16px;
+  }
+
+  .compactMetrics {
+    gap: 12px;
+
+    strong {
+      font-size: 18px;
+    }
+  }
+
+  .compactTitle > span {
+    display: none;
+  }
+}
+
+@container (max-width: 360px) {
+  .compactMetrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
