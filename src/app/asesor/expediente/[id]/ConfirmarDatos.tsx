@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import {
-  obtenerExpedienteDemo,
+  type ExpedienteDemo,
 } from "../../domain/expediente/expediente.mock";
 
 import {
@@ -33,6 +33,9 @@ import s from "./confirmar-datos.module.scss";
 type Props = {
   id: string;
   perfil: PerfilRequisitos | null;
+  onPerfilChange: (perfil: PerfilRequisitos) => void;
+  expediente: ExpedienteDemo | null;
+  onDatosChange: (cambios: Partial<ExpedienteDemo>) => void;
   confirmado: boolean;
   bloqueado: boolean;
   onInvalidar: () => void;
@@ -74,19 +77,18 @@ const MOTIVOS_LABEL: Record<MotivoGarante, string> = {
 };
 
 export default function ConfirmarDatos({
-  id,
   perfil,
+  onPerfilChange,
+  expediente,
+  onDatosChange,
   confirmado,
   bloqueado,
   onInvalidar,
   onConfirmar,
 }: Props) {
-  const expediente = obtenerExpedienteDemo(id);
 
-  const [borrador, setBorrador] =
-    useState<PerfilRequisitos | null>(
-      () => perfil ? structuredClone(perfil) : null,
-    );
+
+  const borrador = perfil;
 
   const [checks, setChecks] =
     useState<Record<string, boolean>>({});
@@ -139,9 +141,61 @@ export default function ConfirmarDatos({
       };
     }
 
-    setBorrador(siguiente);
+    onPerfilChange(siguiente);
     setRevisado(false);
     setChecks({});
+  }
+
+  function editarCliente(
+    cambios: Partial<ExpedienteDemo>,
+  ) {
+    if (bloqueado) return;
+
+    onDatosChange(cambios);
+    setRevisado(false);
+    setChecks({});
+  }
+
+  function campoTexto(
+    etiqueta: string,
+    campo: keyof ExpedienteDemo,
+  ) {
+    const valor = expediente?.[campo];
+
+    return (
+      <input
+        className={s.editControl}
+        aria-label={etiqueta}
+        disabled={bloqueado}
+        value={typeof valor === "string" ? valor : ""}
+        onChange={e => editarCliente({
+          [campo]: e.target.value,
+        })}
+      />
+    );
+  }
+
+  function campoNumero(
+    etiqueta: string,
+    campo: "ingresoMensual" | "dependientes",
+  ) {
+    return (
+      <input
+        className={s.editControl}
+        type="number"
+        min="0"
+        step={campo === "dependientes" ? "1" : "0.01"}
+        aria-label={etiqueta}
+        disabled={bloqueado}
+        value={expediente?.[campo] ?? ""}
+        onChange={e => {
+          const valor = e.target.value;
+          editarCliente({
+            [campo]: valor === "" ? undefined : Number(valor),
+          });
+        }}
+      />
+    );
   }
 
   const datos = [
@@ -192,7 +246,22 @@ export default function ConfirmarDatos({
   const datosValidos =
     todosConfirmados &&
     garanteValido &&
-    pasivosValidos;
+    pasivosValidos &&
+    actual.antiguedadLaboralMeses !== undefined &&
+    Number.isInteger(actual.antiguedadLaboralMeses) &&
+    actual.antiguedadLaboralMeses >= 0 &&
+    (!actual.garante.requerido ||
+      Boolean(expediente.nombreGarante?.trim())) &&
+    Boolean(expediente.nombre.trim()) &&
+    Boolean(expediente.carnet?.trim()) &&
+    Boolean(expediente.celular?.trim()) &&
+    Boolean(expediente.domicilio?.trim()) &&
+    expediente.ingresoMensual !== undefined &&
+    Number.isFinite(expediente.ingresoMensual) &&
+    expediente.ingresoMensual >= 0 &&
+    (expediente.dependientes === undefined ||
+      (Number.isInteger(expediente.dependientes) &&
+        expediente.dependientes >= 0));
 
   const patrimonio = [
     {
@@ -222,6 +291,101 @@ export default function ConfirmarDatos({
               {confirmados}/{datos.length} confirmados
             </span>
           </header>
+
+          <div className={s.editorBody}>
+            <p className={s.editorHelp}>
+              Datos ficticios de prueba. Puedes completar
+              o corregir la información antes de confirmarla.
+              Los cambios se guardan automáticamente
+              en este navegador. Usa solo datos ficticios.
+            </p>
+
+            <table className={s.detailTable}>
+              <tbody>
+                <tr>
+                  <td>Nombre completo</td>
+                  <td>{campoTexto("Nombre completo", "nombre")}</td>
+                </tr>
+                <tr>
+                  <td>Carnet de identidad</td>
+                  <td>{campoTexto("Carnet", "carnet")}</td>
+                </tr>
+                <tr>
+                  <td>Celular</td>
+                  <td>{campoTexto("Celular", "celular")}</td>
+                </tr>
+                <tr>
+                  <td>Estado civil</td>
+                  <td>
+                    <select
+                      className={s.editControl}
+                      aria-label="Estado civil"
+                      disabled={bloqueado}
+                      value={expediente.estadoCivil ?? ""}
+                      onChange={e => editarCliente({
+                        estadoCivil: e.target.value,
+                        conyuge: e.target.value === "Casado(a)"
+                          ? expediente.conyuge
+                          : undefined,
+                      })}
+                    >
+                      <option value="">Seleccionar</option>
+                      <option value="Soltero(a)">Soltero(a)</option>
+                      <option value="Casado(a)">Casado(a)</option>
+                      <option value="Divorciado(a)">Divorciado(a)</option>
+                      <option value="Viudo(a)">Viudo(a)</option>
+                    </select>
+                  </td>
+                </tr>
+                {expediente.estadoCivil === "Casado(a)" && (
+                  <tr>
+                    <td>Cónyuge</td>
+                    <td>{campoTexto("Cónyuge", "conyuge")}</td>
+                  </tr>
+                )}
+                <tr>
+                  <td>Género</td>
+                  <td>{campoTexto("Género", "genero")}</td>
+                </tr>
+                <tr>
+                  <td>Dependientes</td>
+                  <td>{campoNumero("Dependientes", "dependientes")}</td>
+                </tr>
+                <tr>
+                  <td>Domicilio</td>
+                  <td>{campoTexto("Domicilio", "domicilio")}</td>
+                </tr>
+                <tr>
+                  <td>Empresa o negocio</td>
+                  <td>{campoTexto("Empresa o negocio", "negocio")}</td>
+                </tr>
+                <tr>
+                  <td>Ocupación</td>
+                  <td>{campoTexto("Ocupación", "ocupacion")}</td>
+                </tr>
+                <tr>
+                  <td>Rubro</td>
+                  <td>{campoTexto("Rubro", "rubro")}</td>
+                </tr>
+                <tr>
+                  <td>Dirección laboral</td>
+                  <td>{campoTexto("Dirección laboral", "direccionLaboral")}</td>
+                </tr>
+                <tr>
+                  <td>Ingreso mensual (Bs)</td>
+                  <td>{campoNumero("Ingreso mensual", "ingresoMensual")}</td>
+                </tr>
+                <tr>
+                  <td>Entidad bancaria</td>
+                  <td>{campoTexto("Entidad bancaria", "entidadBancaria")}</td>
+                </tr>
+                <tr>
+                  <td>Destino del préstamo</td>
+                  <td>{campoTexto("Destino del préstamo", "destinoPrestamo")}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           <div className={s.tableScroll}>
             <table className={s.confirmTable}>
@@ -395,10 +559,21 @@ export default function ConfirmarDatos({
               <tr>
                 <td>Antigüedad laboral</td>
                 <td>
-                  <strong>
-                    {actual.antiguedadLaboralMeses ?? "—"}
-                    {" "}meses
-                  </strong>
+                  <input
+                    className={s.editControl}
+                    type="number"
+                    min="0"
+                    step="1"
+                    aria-label="Antigüedad laboral en meses"
+                    disabled={bloqueado}
+                    value={actual.antiguedadLaboralMeses ?? ""}
+                    onChange={e => actualizar({
+                      antiguedadLaboralMeses:
+                        e.target.value === ""
+                          ? undefined
+                          : Number(e.target.value),
+                    })}
+                  />
                 </td>
               </tr>
 
@@ -639,6 +814,10 @@ export default function ConfirmarDatos({
             {actual.garante.requerido && (
               <>
                 <label className={s.editorField}>
+                  Nombre completo del garante
+                  {campoTexto("Nombre del garante", "nombreGarante")}
+                </label>
+                <label className={s.editorField}>
                   Tipo de vivienda del garante
                   <select
                     className={s.editControl}
@@ -710,6 +889,13 @@ export default function ConfirmarDatos({
               Confirmar datos y continuar
               <ArrowRight size={16} />
             </button>
+
+            {!datosValidos && (
+              <p className={s.editorWarning}>
+                Completa los datos obligatorios, confirma
+                los datos del cliente y revisa el garante.
+              </p>
+            )}
 
             <small className={s.editorHelp}>
               Los requisitos se actualizarán según

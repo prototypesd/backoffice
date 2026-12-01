@@ -1,6 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+
+import DocumentoViewer, {
+  type DocumentoVista,
+} from "../../components/DocumentoViewer/DocumentoViewer";
+
+import {
+  MUESTRAS_IDENTIDAD,
+  MUESTRAS_BURO,
+} from "../../domain/documentos/documentos.demo";
 
 import {
   UserRound,
@@ -8,7 +17,7 @@ import {
   Banknote,
   BriefcaseBusiness,
   FileText,
-  ScanFace,
+  Eye,
   ShieldCheck,
   MessageSquare,
   ClipboardCheck,
@@ -17,7 +26,7 @@ import {
 } from "lucide-react";
 
 import {
-  obtenerExpedienteDemo,
+  type ExpedienteDemo,
 } from "../../domain/expediente/expediente.mock";
 
 import s from "./asignacion.module.scss";
@@ -30,6 +39,7 @@ type Fila = [
 type Props = {
   id: string;
   nombre: string;
+  expediente: ExpedienteDemo | null;
   revisada: boolean;
   onConfirmar: () => void;
 };
@@ -75,13 +85,63 @@ function Panel({
 export default function Asignacion({
   id,
   nombre,
+  expediente,
   revisada,
   onConfirmar,
 }: Props) {
-  const expediente = obtenerExpedienteDemo(id);
+  const [documento, setDocumento] =
+    useState<DocumentoVista | null>(null);
+
+  const [avisoDocumento, setAvisoDocumento] =
+    useState("");
+
+  async function abrirDocumento(doc: DocumentoVista) {
+    setAvisoDocumento("");
+
+    try {
+      const response = await fetch(doc.url, {
+        method: "HEAD",
+        cache: "no-store",
+      });
+
+      const contentType =
+        response.headers.get("content-type") ?? "";
+
+      const valido = doc.tipo === "pdf"
+        ? contentType.includes("application/pdf")
+        : contentType.startsWith("image/");
+
+      if (!response.ok || !valido) {
+        throw new Error("Documento no disponible");
+      }
+
+      setDocumento(doc);
+    } catch {
+      setAvisoDocumento(
+        "El archivo de muestra aún no está disponible."
+      );
+    }
+  }
+
+
 
   return (
     <div className={s.layout}>
+      {documento && (
+        <DocumentoViewer
+          key={documento.url}
+          documento={documento}
+          onClose={() => setDocumento(null)}
+        />
+      )}
+
+      {avisoDocumento && (
+        <div className={s.notice} role="status">
+          <Info size={18} />
+          <p>{avisoDocumento}</p>
+        </div>
+      )}
+
       <section className={s.panel}>
         <header className={s.header}>
           <div>
@@ -113,7 +173,7 @@ export default function Asignacion({
 
           <div>
             <h2>{nombre}</h2>
-            <small>{id}</small>
+            <small>{id.replace(/^KIVO-QA-(\d{2})-/, "KIVO-WEB-0$1-")}</small>
           </div>
         </div>
       </section>
@@ -142,10 +202,13 @@ export default function Asignacion({
               : undefined],
             ["Celular", expediente?.celular],
             ["Estado civil", expediente?.estadoCivil],
+            ...(expediente?.conyuge
+              ? [["Cónyuge", expediente.conyuge] as Fila]
+              : []),
             ["Dirección de domicilio", expediente?.domicilio],
-            ["Fecha de nacimiento", undefined],
-            ["Género", undefined],
-            ["Dependientes", undefined],
+            ["Fecha de nacimiento", expediente?.fechaNacimiento],
+            ["Género", expediente?.genero],
+            ["Dependientes", expediente?.dependientes],
           ]}
         />
 
@@ -164,9 +227,9 @@ export default function Asignacion({
                     : undefined
                 : undefined],
             ["Deudas actuales", expediente?.deudasDeclaradas],
-            ["Deudas atrasadas", undefined],
-            ["Extractos bancarios", undefined],
-            ["Entidad bancaria principal", undefined],
+            ["Deudas atrasadas", expediente?.deudasAtrasadas],
+            ["Extractos bancarios", expediente?.extractosBancarios],
+            ["Entidad bancaria principal", expediente?.entidadBancaria],
           ]}
         />
 
@@ -178,10 +241,16 @@ export default function Asignacion({
             ["Plazo", expediente?.plazoMeses !== undefined
               ? `${expediente.plazoMeses} meses`
               : undefined],
-            ["Cuota estimada", undefined],
-            ["Tasa mensual", undefined],
-            ["Destino del préstamo", undefined],
+            ["Cuota estimada (demo)", bs(expediente?.cuotaEstimada)],
+            ["Tasa mensual (demo)",
+              expediente?.tasaMensualDemo !== undefined
+                ? `${expediente.tasaMensualDemo}%`
+                : undefined],
+            ["Destino del préstamo", expediente?.destinoPrestamo],
             ["Garantía", expediente?.garantia],
+            ...(expediente?.nombreGarante
+              ? [["Garante", expediente.nombreGarante] as Fila]
+              : []),
           ]}
         />
 
@@ -190,16 +259,16 @@ export default function Asignacion({
           icono={<BriefcaseBusiness size={18} />}
           filas={[
             ["Empresa o negocio", expediente?.negocio],
-            ["Rubro", undefined],
-            ["Ocupación", undefined],
-            ["Dirección laboral", undefined],
+            ["Rubro", expediente?.rubro],
+            ["Ocupación", expediente?.ocupacion],
+            ["Dirección laboral", expediente?.direccionLaboral],
             ["Antigüedad laboral",
               expediente?.antiguedadLaboral !== undefined
                 ? `${expediente.antiguedadLaboral} meses`
                 : undefined],
-            ["NIT", undefined],
+            ["NIT", expediente?.nit],
             ["Tipo de vivienda", expediente?.vivienda],
-            ["Patrimonio", expediente?.patrimonio?.join(", ")],
+            ["Patrimonio", (expediente?.patrimonio?.join(", ") || "Sin bienes declarados")],
           ]}
         />
       </div>
@@ -213,51 +282,58 @@ export default function Asignacion({
         </header>
 
         <div className={s.documents}>
-          {[
-            "Carnet de identidad · Anverso",
-            "Carnet de identidad · Reverso",
-            "Fotografía del cliente",
-            "Autorización de buró",
-          ].map(titulo => (
-            <div className={s.document} key={titulo}>
-              <div className={s.preview}>
-                <FileText size={28} />
-                <small>Sin archivo vinculado</small>
+          {expediente && MUESTRAS_IDENTIDAD.map(doc => (
+            <button
+              type="button"
+              className={s.documentButton}
+              key={doc.url}
+              onClick={() => void abrirDocumento(doc)}
+            >
+              <div className={s.documentThumbnail}>
+                {doc.tipo === "imagen" ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={doc.url}
+                      alt={`Muestra: ${doc.titulo}`}
+                      loading="lazy"
+                      onError={e => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                    <span className={s.thumbnailFallback}>
+                      <FileText size={28} />
+                    </span>
+                  </>
+                ) : (
+                  <div className={s.pdfThumbnail}>
+                    <FileText size={36} />
+                    <small>PDF</small>
+                  </div>
+                )}
+
+                <span className={s.thumbnailOverlay}>
+                  <Eye size={20} />
+                </span>
               </div>
 
-              <strong>{titulo}</strong>
-            </div>
+              <strong>{doc.titulo}</strong>
+
+              <span className={s.documentAction}>
+                <Eye size={14} /> Ver muestra
+              </span>
+            </button>
           ))}
         </div>
 
         <p className={s.note}>
-          Los archivos se mostrarán cuando exista
-          una vinculación documental por solicitud.
+          Documentación simulada para pruebas.
+          No corresponde a documentos oficiales.
         </p>
       </section>
 
       <div className={s.grid}>
-        <section className={s.panel}>
-          <header className={s.header}>
-            <h3>
-              <ScanFace size={18} />
-              Validación biométrica
-            </h3>
-          </header>
-
-          <div className={s.pendingContent}>
-            <ScanFace size={30} />
-
-            <strong>Sin resultado vinculado</strong>
-
-            <p>
-              Pendiente de recuperar la validación
-              de identidad desde Onboarding.
-            </p>
-          </div>
-        </section>
-
-        <section className={s.panel}>
+<section className={s.panel}>
           <header className={s.header}>
             <h3>
               <ShieldCheck size={18} />
@@ -268,11 +344,41 @@ export default function Asignacion({
           <div className={s.pendingContent}>
             <FileText size={30} />
 
-            <strong>Sin reporte vinculado</strong>
+            <strong>{expediente?.buroDemo ?? "Pendiente"}</strong>
+
+            {expediente && (
+              <div className={s.buroDocuments}>
+                {MUESTRAS_BURO.map(doc => (
+                  <button
+                    type="button"
+                    className={s.buroDocument}
+                    key={doc.url}
+                    onClick={() => void abrirDocumento(doc)}
+                  >
+                    {doc.tipo === "imagen" ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        className={s.buroThumbnail}
+                        src={doc.url}
+                        alt={`Muestra: ${doc.titulo}`}
+                        loading="lazy"
+                        onError={e => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <FileText size={24} />
+                    )}
+                    <span>{doc.titulo}</span>
+                    <Eye size={15} />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <p>
-              Pendiente de recuperar el reporte
-              asociado a esta solicitud.
+              Resumen simulado. No constituye una consulta
+              real al buró de información.
             </p>
           </div>
         </section>
@@ -289,11 +395,10 @@ export default function Asignacion({
         <div className={s.pendingContent}>
           <MessageSquare size={26} />
 
-          <strong>Sin notas vinculadas</strong>
+          <strong>Observaciones de demostración</strong>
 
           <p>
-            Aquí aparecerán las observaciones
-            registradas durante la gestión anterior.
+            {expediente?.notasGestor ?? "Sin observaciones"}
           </p>
         </div>
       </section>

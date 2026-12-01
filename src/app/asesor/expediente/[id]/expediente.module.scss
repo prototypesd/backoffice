@@ -614,3 +614,111 @@ $bg: #f5f7fa;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+
+/* KIVO: BARRA INFERIOR FIJA */
+
+.bottomBar {
+  position: fixed;
+  left: calc(var(--sidebar-w, 260px) + 16px);
+  right: 16px;
+  bottom: 16px;
+  z-index: 100;
+
+  margin: 0;
+  box-sizing: border-box;
+
+  animation: none;
+  transform: none;
+
+  transition: left 200ms ease;
+}
+
+.bottomText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.main {
+  padding-bottom: 120px;
+}
+
+@media (max-width: 900px) {
+  .bottomBar {
+    left: calc(var(--sidebar-w, 260px) + 12px);
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .main {
+    padding-bottom: 180px;
+  }
+}
+
+
+/* KIVO: BARRA PORTAL VIEWPORT */
+
+.bottomBar {
+  position: fixed;
+  inset: auto 16px 16px 276px;
+  z-index: 900;
+  animation: none;
+  transform: none;
+  margin: 0;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+:global(body:has([data-collapsed="true"])) .bottomBar {
+  left: 92px;
+}
+
+@media (max-width: 900px) {
+  .bottomBar {
+    left: 272px;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  :global(body:has([data-collapsed="true"])) .bottomBar {
+    left: 88px;
+  }
+}
+
+
+/* KIVO: SCROLL CONTROLADO ASESOR */
+
+:global(html):has(:global(body) > .bottomBar),
+:global(body):has(> .bottomBar) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.main {
+  box-sizing: border-box;
+  height: calc(100dvh - 64px);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  padding-bottom: 120px;
+}
+
+.bottomBar {
+  position: fixed;
+  top: auto;
+  bottom: 16px;
+  z-index: 900;
+  animation: none;
+  transform: none;
+}
+
+@media (max-width: 900px) {
+  .main {
+    padding-bottom: 180px;
+  }
+
+  .bottomBar {
+    bottom: 12px;
+  }
+}

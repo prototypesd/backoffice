@@ -739,8 +739,9 @@ test("T41 - Identificadores exclusivos de pruebas QA", () => {
       /^KIVO-QA-\d{2}-2026-LP$/
     );
 
-    assert.match(item.carnet, /^QA-CI-/);
-    assert.match(item.nombre, /Demo$/);
+    assert.match(item.carnet, /^\d{7}$/);
+    assert.ok(item.nombre.trim().split(/\s+/).length >= 3);
+    assert.ok(!item.nombre.includes("Demo"));
     assert.equal(item.etapa, "Asignada");
   }
 });
