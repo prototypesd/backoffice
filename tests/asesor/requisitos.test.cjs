@@ -9,6 +9,8 @@ assert.ok(root, "KIVO_TEST_BUILD no configurado");
 const {
   generarRequisitos,
   evaluarGarante,
+  obtenerDecisionGarante,
+  validarDecisionGarante,
 } = require(
   path.join(root, "requisitos/requisitos.engine.js")
 );
@@ -532,33 +534,28 @@ test("T27 - Documentos y alternativas independientes", () => {
 // MODELO CENTRAL
 // ==================================================
 
-test("T28 - Cinco expedientes y dashboard consistente", () => {
-  assert.equal(EXPEDIENTES_DEMO.length, 5);
-  assert.equal(solicitudesDemo.length, 5);
+test("T28 - Doce expedientes QA y dashboard consistente", () => {
+  assert.equal(EXPEDIENTES_DEMO.length, 12);
+  assert.equal(solicitudesDemo.length, 12);
 
   assert.equal(
     new Set(EXPEDIENTES_DEMO.map(
       item => item.solicitudId
     )).size,
-    5
+    12
   );
 
   for (const fila of solicitudesDemo) {
     const expediente = obtenerExpedienteDemo(fila[0]);
 
     assert.ok(expediente);
+    assert.ok(expediente.solicitudId.startsWith("KIVO-QA-"));
     assert.equal(fila[1], expediente.nombre);
-
     assert.equal(
       fila[2],
       expediente.montoSolicitado.toLocaleString("en-US")
     );
-
-    assert.equal(
-      fila[3],
-      formatoPlazo(expediente.plazoMeses)
-    );
-
+    assert.equal(fila[3], formatoPlazo(expediente.plazoMeses));
     assert.equal(fila[4], expediente.etapa);
     assert.equal(fila[5], expediente.estadoDetalle);
     assert.equal(fila[6], expediente.horaActualizacion);
@@ -566,51 +563,25 @@ test("T28 - Cinco expedientes y dashboard consistente", () => {
   }
 });
 
-test("T29 - Perfil completo sin contaminacion de otros clientes", () => {
-  const id = "KIVO-WEB-037-2026-LP";
+test("T29 - Perfiles QA completos e independientes", () => {
+  for (const item of EXPEDIENTES_DEMO) {
+    const id = item.solicitudId;
+    const expediente = obtenerExpedienteDemo(id);
+    const perfil = obtenerPerfilDemo(id);
 
-  const expediente = obtenerExpedienteDemo(id);
-  const p = obtenerPerfilDemo(id);
+    assert.ok(expediente);
+    assert.ok(perfil);
+    assert.equal(perfil.solicitudId, id);
+    assert.deepEqual(expediente.perfilInicial, perfil);
+    assert.ok(expediente.ingresoMensual > 0);
+    assert.ok(expediente.montoSolicitado > 0);
 
-  assert.ok(expediente);
-  assert.ok(p);
+    const original = structuredClone(perfil);
 
-  assert.equal(expediente.ingresoMensual, 14100);
-  assert.equal(expediente.montoSolicitado, 54000);
-  assert.equal(expediente.plazoMeses, 24);
+    perfil.patrimonio.vehiculo =
+      !perfil.patrimonio.vehiculo;
 
-  assert.deepEqual(expediente.perfilInicial, p);
-
-  const docs = items(p);
-
-  assert.equal(docs.length, 12);
-
-  assert.equal(
-    docs.filter(i => i.seleccionado).length,
-    10
-  );
-
-  p.patrimonio.vehiculo = false;
-
-  assert.equal(
-    obtenerPerfilDemo(id).patrimonio.vehiculo,
-    true
-  );
-
-  for (const otro of EXPEDIENTES_DEMO) {
-    if (otro.solicitudId === id) continue;
-
-    assert.equal(
-      obtenerPerfilDemo(otro.solicitudId),
-      null
-    );
-
-    assert.equal(
-      obtenerExpedienteDemo(
-        otro.solicitudId
-      ).ingresoMensual,
-      undefined
-    );
+    assert.deepEqual(obtenerPerfilDemo(id), original);
   }
 });
 
@@ -652,15 +623,10 @@ test("T31 - Busqueda por carnet de identidad", () => {
 });
 
 test("T32 - Busqueda sin distincion de acentos", () => {
-  const resultado = buscarSolicitudesDemo(
-    "  efRain  ",
-  );
+  const resultado = buscarSolicitudesDemo("  aNdReS  ");
 
   assert.equal(resultado.length, 1);
-  assert.equal(
-    resultado[0][0],
-    "KIVO-WEB-037-2026-LP",
-  );
+  assert.equal(resultado[0][0], "KIVO-QA-11-2026-LP");
 });
 
 test("T33 - Busqueda por numero de solicitud", () => {
@@ -677,63 +643,247 @@ test("T33 - Busqueda por numero de solicitud", () => {
   }
 });
 
-test("T34 - Filtros y totales del dashboard", () => {
-  assert.equal(buscarSolicitudesDemo().length, 5);
+test("T34 - Filtros y totales del dashboard QA", () => {
+  assert.equal(buscarSolicitudesDemo().length, 12);
+  assert.equal(buscarSolicitudesDemo("", "Asignada").length, 12);
+  assert.equal(buscarSolicitudesDemo("", "Evaluación").length, 0);
+  assert.equal(buscarSolicitudesDemo("", "Visita").length, 0);
+  assert.equal(buscarSolicitudesDemo("", "Comité").length, 0);
+  assert.equal(buscarSolicitudesDemo("", "Firma contrato").length, 0);
+  assert.equal(buscarSolicitudesDemo("", "Desembolsada").length, 0);
+  assert.equal(buscarSolicitudesDemo("INEXISTENTE").length, 0);
+});
 
-  assert.equal(
-    buscarSolicitudesDemo("", "Asignada").length,
-    1,
+test("T35 - Contactos previos no inventados", () => {
+  for (const item of EXPEDIENTES_DEMO) {
+    assert.equal(
+      obtenerExpedienteDemo(item.solicitudId).contactoPrevio,
+      undefined
+    );
+  }
+});
+
+
+test("T36 - Seis asalariados y seis independientes", () => {
+  const perfiles = EXPEDIENTES_DEMO.map(
+    item => obtenerPerfilDemo(item.solicitudId)
   );
 
   assert.equal(
-    buscarSolicitudesDemo("", "Evaluación").length,
-    4,
+    perfiles.filter(p => p.actividad === "ASALARIADO").length,
+    6
   );
 
   assert.equal(
-    buscarSolicitudesDemo("", "Visita").length,
-    0,
-  );
-
-  assert.equal(
-    buscarSolicitudesDemo("INEXISTENTE").length,
-    0,
-  );
-
-  assert.equal(
-    buscarSolicitudesDemo("Efrain", "Asignada").length,
-    0,
+    perfiles.filter(p => p.actividad === "INDEPENDIENTE").length,
+    6
   );
 });
 
-test("T35 - Contacto aislado por expediente", () => {
-  const id = "KIVO-WEB-037-2026-LP";
-
-  const expediente = obtenerExpedienteDemo(id);
-
-  assert.ok(expediente.contactoPrevio);
-
-  assert.equal(
-    expediente.contactoPrevio.resultado,
-    "Conforme",
+test("T37 - Cobertura de los cuatro tipos de vivienda", () => {
+  const viviendas = new Set(
+    EXPEDIENTES_DEMO.map(
+      item => item.perfilInicial.vivienda
+    )
   );
 
-  expediente.contactoPrevio.resultado =
-    "Modificado temporalmente";
-
-  assert.equal(
-    obtenerExpedienteDemo(id).contactoPrevio.resultado,
-    "Conforme",
+  assert.deepEqual(
+    viviendas,
+    new Set(["PROPIA", "FAMILIAR", "ALQUILER", "ANTICRETICO"])
   );
+});
 
-  for (const otro of EXPEDIENTES_DEMO) {
-    if (otro.solicitudId === id) continue;
+test("T38 - Requisitos esperados por cada escenario QA", () => {
+  const esperados = [
+    10, 18, 9, 14, 16, 22,
+    9, 17, 19, 11, 16, 14
+  ];
+
+  for (let i = 0; i < esperados.length; i++) {
+    const id = `KIVO-QA-${String(i + 1).padStart(2, "0")}-2026-LP`;
+    const perfil = obtenerPerfilDemo(id);
+
+    assert.ok(perfil);
+    assert.equal(items(perfil).length, esperados[i], id);
+  }
+});
+
+test("T39 - Menor de 25 con vivienda propia", () => {
+  const perfil = obtenerPerfilDemo("KIVO-QA-03-2026-LP");
+
+  assert.equal(perfil.edad, 23);
+  assert.equal(perfil.vivienda, "PROPIA");
+
+  const revision = evaluarGarante(perfil);
+
+  assert.equal(revision.requiereRevision, true);
+  assert.equal(revision.confirmado, false);
+  assert.ok(revision.motivos.includes("EDAD"));
+  assert.ok(!revision.motivos.includes("VIVIENDA"));
+});
+
+test("T40 - Limites de edad y antiguedad laboral", () => {
+  const perfil = obtenerPerfilDemo("KIVO-QA-07-2026-LP");
+  const revision = evaluarGarante(perfil);
+
+  assert.equal(perfil.edad, 25);
+  assert.equal(perfil.antiguedadLaboralMeses, 12);
+  assert.ok(!revision.motivos.includes("EDAD"));
+  assert.ok(revision.motivos.includes("ANTIGUEDAD_LABORAL"));
+});
+
+test("T41 - Identificadores exclusivos de pruebas QA", () => {
+  for (const item of EXPEDIENTES_DEMO) {
+    assert.match(
+      item.solicitudId,
+      /^KIVO-QA-\d{2}-2026-LP$/
+    );
+
+    assert.match(item.carnet, /^QA-CI-/);
+    assert.match(item.nombre, /Demo$/);
+    assert.equal(item.etapa, "Asignada");
+  }
+});
+
+test("T42 - Garante confirmado y documentacion", () => {
+  const propia = obtenerPerfilDemo("KIVO-QA-05-2026-LP");
+  const familiar = obtenerPerfilDemo("KIVO-QA-06-2026-LP");
+
+  assert.equal(evaluarGarante(propia).confirmado, true);
+  assert.equal(evaluarGarante(familiar).confirmado, true);
+
+  assert.ok(items(propia).some(
+    item => item.codigo === "GAR-05"
+  ));
+
+  assert.ok(items(familiar).some(
+    item => item.codigo === "GAR-06"
+  ));
+});
+
+
+test("T43 - Cliente sin motivos no requiere garante", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-01-2026-LP");
+
+  assert.equal(obtenerDecisionGarante(p), "NO_REQUIERE");
+  assert.equal(validarDecisionGarante(p), true);
+});
+
+test("T44 - Menor de 25 con vivienda propia requiere revision", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-03-2026-LP");
+
+  assert.equal(obtenerDecisionGarante(p), "PENDIENTE");
+  assert.equal(validarDecisionGarante(p), false);
+});
+
+test("T45 - Excepcion sin justificacion queda bloqueada", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-03-2026-LP");
+
+  p.garante.decision = "NO_REQUIERE";
+
+  assert.equal(validarDecisionGarante(p), false);
+
+  p.garante.justificacion = "   ";
+
+  assert.equal(validarDecisionGarante(p), false);
+});
+
+test("T46 - Excepcion justificada en modo demostracion", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-03-2026-LP");
+
+  p.garante.decision = "NO_REQUIERE";
+  p.garante.justificacion =
+    "Escenario QA: excepcion sujeta a validacion de Kivo.";
+
+  assert.equal(validarDecisionGarante(p), true);
+  assert.equal(evaluarGarante(p).confirmado, false);
+  assert.equal(categoria(p, "GAR").length, 0);
+});
+
+test("T47 - Garante confirmado con vivienda propia", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-05-2026-LP");
+
+  assert.equal(obtenerDecisionGarante(p), "REQUIERE");
+  assert.equal(validarDecisionGarante(p), true);
+  assert.equal(categoria(p, "GAR").length, 5);
+});
+
+test("T48 - Garante sin vivienda seleccionada", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-05-2026-LP");
+
+  p.garante.vivienda = undefined;
+
+  assert.equal(validarDecisionGarante(p), false);
+});
+
+test("T49 - Excepcion familiar debe estar confirmada", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-06-2026-LP");
+
+  p.garante.familiarPrimerGrado = false;
+
+  assert.equal(validarDecisionGarante(p), false);
+
+  p.garante.familiarPrimerGrado = true;
+
+  assert.equal(validarDecisionGarante(p), true);
+  assert.ok(codigos(p, "GAR").includes("GAR-06"));
+});
+
+test("T50 - Decision pendiente bloquea confirmacion", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-01-2026-LP");
+
+  p.garante.decision = "PENDIENTE";
+
+  assert.equal(validarDecisionGarante(p), false);
+});
+
+test("T51 - Decision contradictoria es invalida", () => {
+  const p = obtenerPerfilDemo("KIVO-QA-05-2026-LP");
+
+  p.garante.decision = "NO_REQUIERE";
+  p.garante.justificacion = "Caso contradictorio";
+
+  assert.equal(validarDecisionGarante(p), false);
+
+  p.garante.decision = "REQUIERE";
+  p.garante.requerido = false;
+
+  assert.equal(validarDecisionGarante(p), false);
+});
+
+test("T52 - Decision y justificacion aisladas por expediente", () => {
+  const id = "KIVO-QA-03-2026-LP";
+  const p = obtenerPerfilDemo(id);
+
+  p.garante.decision = "NO_REQUIERE";
+  p.garante.justificacion = "Prueba temporal";
+
+  const original = obtenerPerfilDemo(id);
+
+  assert.equal(obtenerDecisionGarante(original), "PENDIENTE");
+  assert.equal(original.garante.justificacion, undefined);
+});
+
+test("T53 - Estado inicial de los doce escenarios QA", () => {
+  const pendientes = [3, 4, 7, 8, 11];
+  const requieren = [5, 6];
+
+  for (let i = 1; i <= 12; i++) {
+    const id = `KIVO-QA-${String(i).padStart(2, "0")}-2026-LP`;
+    const p = obtenerPerfilDemo(id);
+
+    const esperado = pendientes.includes(i)
+      ? "PENDIENTE"
+      : requieren.includes(i)
+        ? "REQUIERE"
+        : "NO_REQUIERE";
+
+    assert.equal(obtenerDecisionGarante(p), esperado, id);
 
     assert.equal(
-      obtenerExpedienteDemo(
-        otro.solicitudId,
-      ).contactoPrevio,
-      undefined,
+      validarDecisionGarante(p),
+      esperado !== "PENDIENTE",
+      id
     );
   }
 });

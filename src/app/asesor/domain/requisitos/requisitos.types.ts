@@ -39,6 +39,11 @@ export interface Pasivo {
   entidad: string;
 }
 
+export type DecisionGarante =
+  | "PENDIENTE"
+  | "REQUIERE"
+  | "NO_REQUIERE";
+
 export interface PerfilRequisitos {
   solicitudId: string;
   actividad: TipoActividad;
@@ -54,6 +59,8 @@ export interface PerfilRequisitos {
   };
   garante: {
     requerido: boolean;
+    decision?: DecisionGarante;
+    justificacion?: string;
     motivos: MotivoGarante[];
     vivienda?: TipoVivienda;
     familiarPrimerGrado?: boolean;
