@@ -1,6 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { createPortal } from "react-dom";
+
+import {
+  useState,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import {
@@ -22,6 +28,7 @@ import type { DatosScoring } from "./CalculoScoring";
 import { generarRequisitos } from "../../domain/requisitos/requisitos.engine";
 import {
   obtenerExpedienteDemo,
+  type ExpedienteDemo,
 } from "../../domain/expediente/expediente.mock";
 
 import { obtenerPerfilDemo } from "../../domain/requisitos/requisitos.mock";
@@ -54,8 +61,101 @@ const SUBPASOS = [
 ];
 
 
-export default function AsesorExpediente({ id }: { id: string }) {
-  const expediente = obtenerExpedienteDemo(id);
+type EstadoLocalExpediente = {
+  version: 1;
+  id: string;
+  expediente: ExpedienteDemo | null;
+  perfilConfirmado: PerfilRequisitos | null;
+  perfilBorrador: PerfilRequisitos | null;
+  etapa: number;
+  subpaso: number;
+  datosConfirmados: boolean;
+  asignacionRevisada: boolean;
+  conclusionesEjecutivas: string;
+  resumenEjecutivoGuardado: boolean;
+  datosSocioeconomicos: DatosSocioeconomicos;
+  socioeconomicaGuardada: boolean;
+  datosScoring: DatosScoring;
+  scoringGuardado: boolean;
+  gruposRequisitos: GrupoRequisitos[];
+  requisitosEnviados: string[];
+  mensajes: string[];
+};
+
+function claveExpediente(id: string) {
+  return `kivo.qa.expediente.v1:${id}`;
+}
+
+function cargarEstado(id: string): EstadoLocalExpediente | null {
+  try {
+    if (!/^KIVO-QA-\\d{2}-2026-LP$/.test(id)) {
+      return null;
+    }
+
+    const raw = window.localStorage.getItem(
+      claveExpediente(id),
+    );
+
+    if (!raw) return null;
+
+    const data = JSON.parse(raw) as EstadoLocalExpediente;
+
+    if (
+      data.version !== 1 ||
+      data.id !== id ||
+      data.expediente?.solicitudId !== id ||
+      data.perfilConfirmado?.solicitudId !== id ||
+      data.perfilBorrador?.solicitudId !== id ||
+      !Number.isInteger(data.etapa) ||
+      !SUBPASOS[data.etapa] ||
+      !Number.isInteger(data.subpaso) ||
+      !SUBPASOS[data.etapa][data.subpaso] ||
+      !Array.isArray(data.gruposRequisitos) ||
+      !Array.isArray(data.requisitosEnviados) ||
+      !Array.isArray(data.mensajes) ||
+      !data.datosSocioeconomicos ||
+      !data.datosScoring
+    ) {
+      return null;
+    }
+
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+const subscribeMounted = () => () => {};
+const clientMounted = () => true;
+const serverMounted = () => false;
+
+export default function AsesorExpediente({
+  id,
+}: {
+  id: string;
+}) {
+  const mounted = useSyncExternalStore(
+    subscribeMounted,
+    clientMounted,
+    serverMounted,
+  );
+
+  if (!mounted) {
+    return <p>Cargando expediente de prueba...</p>;
+  }
+
+  return <ExpedienteLocal key={id} id={id} />;
+}
+
+function ExpedienteLocal({ id }: { id: string }) {
+  const [restaurado] = useState(
+    () => cargarEstado(id),
+  );
+
+  const [expediente, setExpediente] =
+    useState<ExpedienteDemo | null>(
+      () => restaurado?.expediente ?? obtenerExpedienteDemo(id),
+    );
 
   const nombre =
     expediente?.nombre ?? "Cliente de demostración";
@@ -64,24 +164,29 @@ export default function AsesorExpediente({ id }: { id: string }) {
     expediente?.etapa === "Asignada" ? 0 : 1;
 
   const estadoOriginal = expediente
-      ? expediente.estadoDetalle || expediente.etapa
+      ? expediente.etapa
       : "Estado pendiente";
 
   const [etapa, setEtapa] =
-    useState(etapaRegistrada);
-  const [subpaso, setSubpaso] = useState(0);
+    useState(restaurado?.etapa ?? etapaRegistrada);
+  const [subpaso, setSubpaso] = useState(restaurado?.subpaso ?? 0);
 
   const [perfilConfirmado, setPerfilConfirmado] =
     useState<PerfilRequisitos | null>(
-      () => obtenerPerfilDemo(id),
+      () => restaurado?.perfilConfirmado ?? obtenerPerfilDemo(id),
+    );
+
+  const [perfilBorrador, setPerfilBorrador] =
+    useState<PerfilRequisitos | null>(
+      () => restaurado?.perfilBorrador ?? obtenerPerfilDemo(id),
     );
 
   const [datosConfirmados, setDatosConfirmados] =
-    useState(false);
+    useState(restaurado?.datosConfirmados ?? false);
 
 
   const [asignacionRevisada, setAsignacionRevisada] =
-    useState(false);
+    useState(restaurado?.asignacionRevisada ?? false);
 
   const etapaActual =
     asignacionRevisada && etapaRegistrada === 0
@@ -95,14 +200,14 @@ export default function AsesorExpediente({ id }: { id: string }) {
 
 
   const [conclusionesEjecutivas, setConclusionesEjecutivas] =
-    useState("");
+    useState(restaurado?.conclusionesEjecutivas ?? "");
 
   const [resumenEjecutivoGuardado, setResumenEjecutivoGuardado] =
-    useState(false);
+    useState(restaurado?.resumenEjecutivoGuardado ?? false);
 
 
   const [datosSocioeconomicos, setDatosSocioeconomicos] =
-    useState<DatosSocioeconomicos>(() => ({
+    useState<DatosSocioeconomicos>(() => restaurado?.datosSocioeconomicos ?? ({
       ingresoPrincipal:
         expediente?.ingresoMensual !== undefined
           ? String(expediente.ingresoMensual)
@@ -120,31 +225,90 @@ export default function AsesorExpediente({ id }: { id: string }) {
     }));
 
   const [socioeconomicaGuardada, setSocioeconomicaGuardada] =
-    useState(false);
+    useState(restaurado?.socioeconomicaGuardada ?? false);
 
 
   const [datosScoring, setDatosScoring] =
-    useState<DatosScoring>({});
+    useState<DatosScoring>(restaurado?.datosScoring ?? {});
 
   const [scoringGuardado, setScoringGuardado] =
-    useState(false);
+    useState(restaurado?.scoringGuardado ?? false);
 
 
   const [gruposRequisitos, setGruposRequisitos] =
     useState<GrupoRequisitos[]>(() => {
+      if (restaurado) return restaurado.gruposRequisitos;
       const perfil = obtenerPerfilDemo(id);
       return perfil ? generarRequisitos(perfil) : [];
     });
 
   const [requisitosEnviados, setRequisitosEnviados] =
-    useState<string[]>([]);
+    useState<string[]>(restaurado?.requisitosEnviados ?? []);
   const [mensaje, setMensaje] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [mensajes, setMensajes] = useState<string[]>([]);
+  const [mensajes, setMensajes] = useState<string[]>(restaurado?.mensajes ?? []);
   const [aviso, setAviso] = useState("");
   const [rechazoOpen, setRechazoOpen] = useState(false);
   const [motivoRechazo, setMotivoRechazo] = useState("");
   const [actualizando, setActualizando] = useState(false);
+
+  const [errorGuardado, setErrorGuardado] = useState(false);
+
+  useEffect(() => {
+    if (!expediente || !/^KIVO-QA-\\d{2}-2026-LP$/.test(id)) {
+      return;
+    }
+
+    const estado: EstadoLocalExpediente = {
+      version: 1,
+      id,
+      expediente,
+      perfilConfirmado,
+      perfilBorrador,
+      etapa,
+      subpaso,
+      datosConfirmados,
+      asignacionRevisada,
+      conclusionesEjecutivas,
+      resumenEjecutivoGuardado,
+      datosSocioeconomicos,
+      socioeconomicaGuardada,
+      datosScoring,
+      scoringGuardado,
+      gruposRequisitos,
+      requisitosEnviados,
+      mensajes,
+    };
+
+    try {
+      window.localStorage.setItem(
+        claveExpediente(id),
+        JSON.stringify(estado),
+      );
+
+      queueMicrotask(() => setErrorGuardado(false));
+    } catch {
+      queueMicrotask(() => setErrorGuardado(true));
+    }
+  }, [
+    id,
+    expediente,
+    perfilConfirmado,
+    perfilBorrador,
+    etapa,
+    subpaso,
+    datosConfirmados,
+    asignacionRevisada,
+    conclusionesEjecutivas,
+    resumenEjecutivoGuardado,
+    datosSocioeconomicos,
+    socioeconomicaGuardada,
+    datosScoring,
+    scoringGuardado,
+    gruposRequisitos,
+    requisitosEnviados,
+    mensajes,
+  ]);
 
   const iniciales = nombre.split(" ")
     .slice(0, 2)
@@ -216,6 +380,28 @@ export default function AsesorExpediente({ id }: { id: string }) {
     setResumenEjecutivoGuardado(false);
   }
 
+  function actualizarDatosCliente(
+    cambios: Partial<ExpedienteDemo>,
+  ) {
+    if (perfilBloqueado) return;
+
+    setExpediente(prev => prev ? {
+      ...prev,
+      ...cambios,
+      solicitudId: prev.solicitudId,
+    } : prev);
+
+    if ("ingresoMensual" in cambios) {
+      setDatosSocioeconomicos(prev => ({
+        ...prev,
+        ingresoPrincipal: cambios.ingresoMensual === undefined
+          ? "" : String(cambios.ingresoMensual),
+      }));
+    }
+
+    invalidarConfirmacion();
+  }
+
   function confirmarPerfil(nuevo: PerfilRequisitos) {
     if (nuevo.solicitudId !== id) return;
 
@@ -267,6 +453,34 @@ export default function AsesorExpediente({ id }: { id: string }) {
       setResumenEjecutivoGuardado(false);
     }
 
+    setExpediente(prev => prev ? {
+      ...prev,
+      perfilInicial: structuredClone(nuevo),
+      edad: nuevo.edad,
+      actividad: nuevo.actividad === "ASALARIADO"
+        ? "Asalariado" : "Independiente",
+      segundaActividad: nuevo.segundaActividad,
+      antiguedadLaboral: nuevo.antiguedadLaboralMeses,
+      vivienda: {
+        PROPIA: "Propia",
+        FAMILIAR: "Familiar",
+        ALQUILER: "Alquiler",
+        ANTICRETICO: "Anticrético",
+      }[nuevo.vivienda],
+      deudasDeclaradas: nuevo.pasivos.length
+        ? nuevo.pasivos.map(item => item.entidad).join(", ")
+        : "Sin deudas",
+      patrimonio: [
+        ...(nuevo.patrimonio.vehiculo ? ["Vehículo"] : []),
+        ...(nuevo.patrimonio.documentoPorCobrar
+          ? ["Documento por cobrar"] : []),
+        ...(nuevo.patrimonio.otros ? ["Otros bienes"] : []),
+      ],
+      garantia: nuevo.garante.requerido
+        ? "Con garante" : "A sola firma",
+    } : prev);
+
+    setPerfilBorrador(structuredClone(nuevo));
     setDatosConfirmados(true);
     setAviso("Datos confirmados en el prototipo.");
     setSubpaso(1);
@@ -299,7 +513,7 @@ export default function AsesorExpediente({ id }: { id: string }) {
             <ChevronLeft size={15} /> Inicio
           </Link>
           <span>/</span>
-          <strong>{id}</strong>
+          <strong>{id.replace(/^KIVO-QA-(\d{2})-/, "KIVO-WEB-0$1-")}</strong>
         </div>
 
         <section className={s.profile}>
@@ -314,7 +528,7 @@ export default function AsesorExpediente({ id }: { id: string }) {
             </div>
 
             <div className={s.metadata}>
-              <span><FileText size={14} /> Solicitud <b>{id}</b></span>
+              <span><FileText size={14} /> Solicitud <b>{id.replace(/^KIVO-QA-(\d{2})-/, "KIVO-WEB-0$1-")}</b></span>
               <span>
                 <UserRound size={14} />
                 {expediente?.asesor ?? "Asesor pendiente"}
@@ -417,11 +631,22 @@ export default function AsesorExpediente({ id }: { id: string }) {
           </div>
         </section>
 
+        <p role="status" style={{
+          fontSize: 12,
+          padding: "8px 0",
+          color: errorGuardado ? "#a12626" : "#536171",
+        }}>
+          {errorGuardado
+            ? "No se pudieron guardar los cambios en este navegador."
+            : "Modo de prueba · Guardado local en este navegador"}
+        </p>
+
         <div className={s.columns}>
           {etapa === 0 ? (
             <Asignacion
               id={id}
               nombre={nombre}
+              expediente={expediente}
               revisada={asignacionRevisada}
               onConfirmar={() => {
                 setAsignacionRevisada(true);
@@ -434,7 +659,10 @@ export default function AsesorExpediente({ id }: { id: string }) {
             <ConfirmarDatos
               key={id}
               id={id}
-              perfil={perfilConfirmado}
+              perfil={perfilBorrador}
+              onPerfilChange={setPerfilBorrador}
+              expediente={expediente}
+              onDatosChange={actualizarDatosCliente}
               confirmado={datosConfirmados}
               bloqueado={perfilBloqueado}
               onInvalidar={invalidarConfirmacion}
@@ -504,7 +732,7 @@ export default function AsesorExpediente({ id }: { id: string }) {
           ) : etapa === 1 && subpaso === 4 ? (
             <EvaluacionSocioeconomica
               perfil={perfilConfirmado}
-              id={id}
+              expediente={expediente}
               datos={datosSocioeconomicos}
               onChange={value => {
                 setDatosSocioeconomicos(value);
@@ -520,6 +748,7 @@ export default function AsesorExpediente({ id }: { id: string }) {
             />
           ) : etapa === 1 && subpaso === 5 ? (
             <ResumenEjecutivo
+              expediente={expediente}
               perfil={perfilConfirmado}
               id={id}
               nombre={nombre}
@@ -624,13 +853,14 @@ export default function AsesorExpediente({ id }: { id: string }) {
           </aside>
         </div>
 
-        <div className={s.bottomBar}>
+        {createPortal(
+<div className={s.bottomBar}>
           <div className={s.bottomIcon}>
             <FileText size={22} />
           </div>
 
           <div className={s.bottomText}>
-            <strong>{estadoRegistrado}</strong>
+            <strong>{nombre}</strong>
             <small>
               Elige cómo continuar con esta solicitud.
             </small>
@@ -643,7 +873,9 @@ export default function AsesorExpediente({ id }: { id: string }) {
           >
             Proponer rechazo
           </button>
-        </div>
+        </div>,
+          document.body
+        )}
 
         {rechazoOpen && (
           <div className={s.overlay}>

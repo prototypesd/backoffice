@@ -14,7 +14,7 @@ import {
 import type { PerfilRequisitos } from "../../domain/requisitos/requisitos.types";
 
 import {
-  obtenerExpedienteDemo,
+  type ExpedienteDemo,
   formatoMonto,
   formatoPlazo,
 } from "../../domain/expediente/expediente.mock";
@@ -38,7 +38,7 @@ type CampoMonetario = Exclude<
 
 type Props = {
   perfil: PerfilRequisitos | null;
-  id: string;
+  expediente: ExpedienteDemo | null;
   datos: DatosSocioeconomicos;
   onChange: (datos: DatosSocioeconomicos) => void;
   guardado: boolean;
@@ -123,7 +123,7 @@ export function resumenSocioeconomico(
 
 export default function EvaluacionSocioeconomica({
   perfil,
-  id,
+  expediente,
   datos,
   onChange,
   guardado,
@@ -131,7 +131,7 @@ export default function EvaluacionSocioeconomica({
 }: Props) {
 
 
-  const expediente = obtenerExpedienteDemo(id);
+
 
   const resumen = resumenSocioeconomico(datos);
 

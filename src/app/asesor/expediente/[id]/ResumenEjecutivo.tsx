@@ -27,7 +27,7 @@ import {
 } from "./EvaluacionSocioeconomica";
 
 import {
-  obtenerExpedienteDemo,
+  type ExpedienteDemo,
   formatoMonto,
   formatoPlazo,
 } from "../../domain/expediente/expediente.mock";
@@ -35,6 +35,7 @@ import {
 import s from "./resumen-ejecutivo.module.scss";
 
 type Props = {
+  expediente: ExpedienteDemo | null;
   perfil: PerfilRequisitos | null;
   id: string;
   nombre: string;
@@ -60,6 +61,7 @@ function bs(value: number | null) {
 }
 
 export default function ResumenEjecutivo({
+  expediente,
   perfil,
   id,
   nombre,
@@ -96,8 +98,7 @@ export default function ResumenEjecutivo({
   const scoringRegistrados = Object.values(scoring)
     .filter(value => value?.trim()).length;
 
-  const expediente =
-    obtenerExpedienteDemo(id);
+
 
   const datosCliente = [
     [
