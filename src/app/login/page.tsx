@@ -5,6 +5,12 @@ import type { FormEvent, PointerEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  validateDemoLogin,
+  findDemoUser,
+  saveDemoSession,
+  clearDemoSession,
+} from "@/lib/demo-session";
+import {
   ArrowRight,
   Check,
   Eye,
@@ -395,9 +401,9 @@ export default function LoginPage() {
       // Simulación exclusiva del prototipo.
       // No representa una autenticación real.
       if (
-        email.trim().toLowerCase().endsWith("@kivo.bo") &&
-        password === "kivo2026"
+        validateDemoLogin(email, password)
       ) {
+        clearDemoSession();
         setFails(0);
         setPassword("");
         startOtp();
@@ -437,7 +443,10 @@ export default function LoginPage() {
     timeout.current = setTimeout(() => {
       setBusy(false);
 
-      if (digits.join("") === "123456") {
+      const user = findDemoUser(email);
+
+      if (digits.join("") === "123456" && user) {
+        saveDemoSession(user, remember);
         setDigits(Array(6).fill(""));
         go("success");
       } else {
@@ -734,7 +743,10 @@ export default function LoginPage() {
 
           {view === "success" && (
             <div className={s.form}>
-              <Link className={s.primary} href="/seguimiento">
+              <Link
+                className={s.primary}
+                href={findDemoUser(email)?.home ?? "/login"}
+              >
                 Ir al backoffice <ArrowRight size={18} />
               </Link>
             </div>

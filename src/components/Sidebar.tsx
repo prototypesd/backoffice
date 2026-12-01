@@ -6,6 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
+  useDemoSession,
+  clearDemoSession,
+} from "@/lib/demo-session";
+import {
   Calculator,
   Wallet,
   CalendarDays,
@@ -132,6 +136,7 @@ function LogoutAction() {
 
   function confirmLogout() {
     dialogRef.current?.close();
+    clearDemoSession();
     window.location.replace("/login");
   }
 
@@ -228,13 +233,18 @@ export function SidebarView({
   pathname: string | null;
   onToggle: () => void;
 }) {
+  const { user } = useDemoSession();
+  const esAsesor = user?.role === "ASESOR";
+
   return (
     <aside
       className={`${styles.sidebar} ${collapsed ? styles.collapsed : ""}`}
       aria-label="Navegación principal"
     >
       <div className={styles.brandRow}>
-        <Link href="/" className={styles.brand} aria-label="Kivo, ir al inicio">
+        <Link
+          href={user?.home ?? "/login"}
+          className={styles.brand} aria-label="Kivo, ir al inicio">
           <Image
             src="/Kivo.svg"
             alt="Kivo"
@@ -258,7 +268,7 @@ export function SidebarView({
       </div>
 
       <nav className={styles.nav} aria-label="Secciones">
-        {((pathname === "/asesor" || pathname?.startsWith("/asesor/")) ? ASESOR_NAVIGATION : NAVIGATION).map((section) => (
+        {(esAsesor ? ASESOR_NAVIGATION : NAVIGATION).map((section) => (
           <div className={styles.section} key={section.title}>
             {section.title && <span className={styles.sectionTitle}>{section.title}</span>}
 
@@ -271,7 +281,7 @@ export function SidebarView({
                   key={item.label}
                   href={item.href}
                   onClick={(event) => {
-                    if ((pathname === "/asesor" || pathname?.startsWith("/asesor/")) && [
+                    if (esAsesor && [
                       "/asesor#cartera",
                       "/asesor#caja",
                       "/asesor#bonificaciones",
@@ -299,7 +309,7 @@ export function SidebarView({
       </nav>
 
       <div className={styles.ctaWrap}>
-        {!(pathname === "/asesor" || pathname?.startsWith("/asesor/")) && (
+        {!esAsesor && (
           <Link href="/nuevas-solicitudes" className={styles.cta} aria-label="Nueva solicitud" data-tooltip="Nueva solicitud">
           <Plus size={18} className={styles.icon} aria-hidden="true" />
           <span className={styles.label}>Nueva solicitud</span>
@@ -320,16 +330,11 @@ export default function Sidebar({
   onToggle: () => void;
 }) {
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   return (
     <SidebarView
       collapsed={collapsed}
-      pathname={mounted ? pathname : null}
+      pathname={pathname}
       onToggle={onToggle}
     />
   );
