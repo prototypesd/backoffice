@@ -1,0 +1,836 @@
+// GoalRace — barra de meta con auto de carrera (variante "goal")
+// Paleta Kivo: #00AEFF, #FF9900, #111111, blanco. Sin degradados.
+
+$blue: #00aeff;
+$blue-200: #aae4ff;
+$orange: #ff9900;
+$ink: #111111;
+$track: #2a2a2a;
+
+$car-w: 28px;
+$car-h: 14px;
+$track-h: 6px;
+
+.root {
+  // --car, --flag, --dur, --flag-delay, --spin, --ease llegan inline desde el componente
+  margin-top: 16px;
+}
+
+// ── Pista ───────────────────────────────────────────────
+.lane {
+  position: relative;
+  height: $car-h + $track-h + 2px; // 22px: el card no crece
+}
+
+.track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: $track-h;
+  border-radius: 999px;
+  background: $track;
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--car) * 1%) 0 0 round 999px);
+  animation: reveal var(--dur) var(--ease) both;
+}
+
+.base {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--flag) * 1%);
+  background: $blue;
+}
+
+.extra {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--flag) * 1% + 2px); // pequeño corte en la meta
+  right: 0;
+  background: $blue-200;
+}
+
+// ── Bandera ─────────────────────────────────────────────
+.flag {
+  position: absolute;
+  bottom: $track-h - 1px;
+  // mástil alto: la tela queda sobre el techo del auto cuando lo pasa (sobresale hacia arriba, sin sumar altura al card)
+  left: calc(var(--flag) * 1%);
+  transform: translateX(-1.5px); // el mástil cae justo en la meta
+  line-height: 0;
+  z-index: 3;
+  pointer-events: none; // la bandera no debe tapar el clic del auto
+}
+
+.flagSvg {
+  display: block;
+  overflow: visible;
+}
+
+.cloth {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+
+  [data-reached] & {
+    animation: wave 720ms cubic-bezier(0.3, 0.7, 0.3, 1) var(--flag-delay) both;
+  }
+}
+
+// ── Auto ────────────────────────────────────────────────
+// El rail ocupa todo el ancho: translateX en % = % del track.
+.rail {
+  position: absolute;
+  inset: 0;
+  transform: translateX(max(calc(var(--car) * 1%), #{$car-w}));
+  animation: drive var(--dur) var(--ease) both;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.car {
+  position: absolute;
+  bottom: $track-h - 1px; // ruedas apoyadas en la pista
+  left: -$car-w;          // el frente del auto marca el avance
+  width: $car-w;
+  height: $car-h;
+}
+
+.carSvg {
+  display: block;
+  overflow: visible;
+}
+
+.body {
+  transform-box: fill-box;
+  transform-origin: 15% 100%;
+  animation: pitch var(--dur) linear both;
+}
+
+.spokes {
+  stroke: #fff;
+  stroke-width: 0.6;
+  stroke-opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin var(--dur) var(--ease) both;
+}
+
+.lines {
+  stroke: $blue;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: streak var(--dur) linear both;
+}
+
+// Celebración al superar el 100%: un anillo que se expande una sola vez
+.pulse {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 1.5px solid $blue;
+  opacity: 0;
+  animation: ring 700ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--dur) + 40ms) forwards;
+}
+
+// ── Texto de estado ─────────────────────────────────────
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #b8bec6;
+
+  &[data-ok] {
+    color: #80d7ff;
+    font-weight: 500;
+  }
+
+  // 90–99%: empujón final en naranja Kivo (contraste ~9:1 sobre negro)
+  &[data-near] {
+    color: $orange;
+    font-weight: 500;
+    animation: nudge 420ms ease-out var(--dur) both;
+  }
+}
+
+.nearIcon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.check {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  path {
+    stroke-dasharray: 10;
+    stroke-dashoffset: 10;
+    animation: draw 380ms ease-out var(--dur) forwards;
+  }
+}
+
+// ── Keyframes ───────────────────────────────────────────
+// Sin "to": el valor final es el que define cada elemento → posición dinámica.
+@keyframes drive {
+  from { transform: translateX(#{$car-w}); }
+}
+@keyframes reveal {
+  from { clip-path: inset(0 100% 0 0 round 999px); }
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(var(--spin)); }
+}
+// Leve "squat" al acelerar y cabeceo al frenar; termina en 0.
+@keyframes pitch {
+  0%   { transform: rotate(0deg); }
+  14%  { transform: rotate(-2.5deg); }
+  55%  { transform: rotate(-0.5deg); }
+  86%  { transform: rotate(1.2deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes streak {
+  0%   { opacity: 0; transform: translateX(3px); }
+  22%  { opacity: 0.55; transform: translateX(0); }
+  60%  { opacity: 0.35; }
+  85%, 100% { opacity: 0; transform: translateX(-2px); }
+}
+@keyframes wave {
+  0%   { transform: none; }
+  22%  { transform: skewY(-9deg) scaleX(0.9); }
+  50%  { transform: skewY(5deg) scaleX(0.97); }
+  76%  { transform: skewY(-2deg); }
+  100% { transform: none; }
+}
+@keyframes ring {
+  0%   { opacity: 0.6; transform: scale(0.55); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+// El texto "¡Casi!" aparece cuando el auto se detiene, con un desliz mínimo.
+@keyframes nudge {
+  from { opacity: 0; transform: translateX(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+// ── Accesibilidad ───────────────────────────────────────
+@media (prefers-reduced-motion: reduce) {
+  .fill, .rail, .body, .spokes, .lines, .cloth, .pulse {
+    animation: none !important;
+  }
+  .check path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .status[data-near] {
+    animation: none;
+  }
+}
+
+// ════════════════════════════════════════════════════════
+// Interacción: auto como botón + hint de descubrimiento
+// ════════════════════════════════════════════════════════
+.root {
+  position: relative;
+}
+
+.carButton {
+  all: unset;
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 6px;
+  line-height: 0;
+  transition: transform 160ms ease;
+
+  &:hover { transform: translateY(-1px); }
+  &:active { transform: translateY(0) scale(0.97); }
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 3px;
+  }
+}
+
+// Primera visita: dos pulsos suaves para invitar a tocar el auto.
+.hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  background: rgba($blue, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  animation: hintPulse 1400ms ease-out 2;
+}
+
+@keyframes hintPulse {
+  0%   { opacity: 0.9; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+// ── Tooltip (portal en <body>, posición fija) ────────────
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  width: 264px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  color: $ink;
+  border: 1px solid #e6e8eb;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  line-height: 1.45;
+  animation: tipIn 160ms ease-out;
+
+  // flecha apuntando al auto
+  &::after {
+    content: "";
+    position: absolute;
+    left: var(--arrow);
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    background: #fff;
+    border-right: 1px solid #e6e8eb;
+    border-bottom: 1px solid #e6e8eb;
+    transform: rotate(45deg);
+  }
+  &[data-below]::after {
+    bottom: auto;
+    top: -6px;
+    transform: rotate(225deg);
+  }
+
+  // borde de acento según el estado
+  border-top: 3px solid #b8bec6;
+  &[data-tone="near"] { border-top-color: $orange; }
+  &[data-tone="done"] { border-top-color: $blue; }
+}
+
+.tipHeadline {
+  margin: 0;
+  font-weight: 600;
+}
+.tipDetail {
+  margin: 4px 0 0;
+  color: #4a5058;
+}
+.tipLink {
+  display: inline-block;
+  margin-top: 8px;
+  font-weight: 600;
+  color: #0077b3; // azul Kivo oscurecido para contraste AA sobre blanco
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+@keyframes tipIn {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+// ════════════════════════════════════════════════════════
+// Celebración: copa + mixtura (una vez por meta)
+// Cubre el card "Meta del mes". Ajusta los "bleed" al padding real del card.
+// ════════════════════════════════════════════════════════
+.celebration {
+  --bleed-x: 18px;    // padding horizontal del card
+  --bleed-top: 70px;  // distancia del borde superior del card a la pista
+  --bleed-bottom: 14px;
+
+  position: absolute;
+  z-index: 5;
+  left: calc(-1 * var(--bleed-x));
+  right: calc(-1 * var(--bleed-x));
+  top: calc(-1 * var(--bleed-top));
+  bottom: calc(-1 * var(--bleed-bottom));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 44px 0 20px;
+  border-radius: 14px;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+  animation: celebIn 220ms ease-out both;
+
+  &[data-leaving] {
+    animation: celebOut 280ms ease-in forwards;
+  }
+}
+
+.trophy {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  transform-origin: 50% 90%;
+  animation: trophyPop 620ms cubic-bezier(0.2, 1.4, 0.4, 1) 80ms both;
+}
+
+.trophyShine {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  animation: shine 500ms ease-out 650ms forwards;
+}
+
+.celebText {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: textIn 360ms ease-out 260ms both;
+
+  strong {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  span {
+    font-size: 12.5px;
+    color: #b8bec6;
+  }
+}
+
+.celebLink {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #55c9ff;
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid $blue; outline-offset: 2px; border-radius: 4px; }
+}
+
+.celebClose {
+  all: unset;
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #b8bec6;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  &:hover { background: #1c1c1c; color: #fff; }
+  &:focus-visible { outline: 2px solid $blue; outline-offset: 1px; }
+}
+
+// Mixtura: papelitos que caen girando + algunas serpentinas.
+.mixtura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.paper,
+.streamer {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  opacity: 0;
+  animation: fall var(--d) cubic-bezier(0.25, 0.6, 0.45, 1) var(--delay) forwards;
+}
+
+.paper {
+  width: var(--w);
+  height: calc(var(--w) * 1.5);
+  border-radius: 1px;
+  background: var(--c);
+}
+
+.streamer {
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: transparent;
+  border-left: 2px solid var(--c);
+  border-radius: 50% 0 50% 0; // curva de serpentina
+}
+
+@keyframes fall {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  10%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), 150px) rotate(var(--rot)); }
+}
+@keyframes celebIn {
+  from { opacity: 0; }
+}
+@keyframes celebOut {
+  to { opacity: 0; }
+}
+@keyframes trophyPop {
+  0%   { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+  60%  { opacity: 1; transform: scale(1.08) rotate(3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes shine {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes textIn {
+  from { opacity: 0; transform: translateX(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint, .tooltip, .celebration, .trophy, .celebText, .trophyShine {
+    animation: none !important;
+  }
+  .trophyShine { stroke-dashoffset: 0; }
+  .carButton { transition: none; }
+}
+
+
+/* ===== KIVO COACH V4 ===== */
+
+.tooltip {
+  position: fixed;
+  z-index: 99990;
+
+  width: min(280px, calc(100vw - 24px));
+  padding: 16px;
+  box-sizing: border-box;
+
+  background: #fff;
+  color: #111;
+
+  border: 1px solid #e3e8ef;
+  border-radius: 16px;
+
+  font-family: Inter, system-ui, sans-serif;
+
+  box-shadow:
+    0 4px 12px rgba(0,0,0,.06),
+    0 16px 40px rgba(0,0,0,.12);
+
+  animation: coachAppear .2s ease-out both;
+
+  &[data-tone] {
+    border-top: 1px solid #e3e8ef;
+  }
+}
+
+.coachHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.coachIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #d4f1ff;
+  color: #111;
+}
+
+.tooltip[data-tone="near"] .coachIcon {
+  background: #ffeed4;
+}
+
+.coachIdentity {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  strong {
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  small {
+    font-size: 10px;
+    color: #84909f;
+  }
+}
+
+.coachClose {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #84909f;
+  cursor: pointer;
+
+  &:hover {
+    background: #f5f7fa;
+    color: #111;
+  }
+}
+
+.tooltip .tipHeadline {
+  margin: 0 0 8px;
+  color: #111;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tooltip .tipDetail {
+  margin: 0;
+  color: #5b6577;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tooltip .tipLink {
+  display: block;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e3e8ef;
+  color: #0077b6;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@keyframes coachAppear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip {
+    animation: none;
+  }
+}
+
+
+/* ===== COACH COMPACT V5 ===== */
+
+.tooltip {
+  --coach-bg: #d4f1ff;
+  --coach-accent: #006c99;
+  --coach-text: #111111;
+  --coach-muted: #345363;
+  --coach-bar: #00aeff;
+
+  width: min(220px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--coach-bg);
+  color: var(--coach-text);
+  border: 0 !important;
+
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+
+  &::after {
+    background: var(--coach-bg);
+    border: 0;
+  }
+
+  &[data-level="near"] {
+    --coach-bg: #ffeed4;
+    --coach-accent: #995c00;
+    --coach-muted: #79572c;
+    --coach-bar: #ff9900;
+  }
+
+  &[data-level="exceeded"] {
+    --coach-bg: #111111;
+    --coach-accent: #00aeff;
+    --coach-text: #ffffff;
+    --coach-muted: #b8bec6;
+    --coach-bar: #00aeff;
+  }
+}
+
+.tooltip .coachHeader {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tooltip .coachIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--coach-accent);
+
+  svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+.tooltip .coachIdentity strong {
+  color: var(--coach-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tooltip .coachClose {
+  color: var(--coach-muted);
+
+  &:hover {
+    background: rgba(128,128,128,.12);
+    color: var(--coach-text);
+  }
+}
+
+.coachPercentage {
+  color: var(--coach-accent);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coachMessage {
+  margin: 7px 0 3px;
+  color: var(--coach-text);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.coachAmount {
+  margin: 0;
+  color: var(--coach-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.coachStars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: #ff9900;
+
+    &:nth-child(2) {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+.coachProgress {
+  height: 4px;
+  border-radius: 999px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: rgba(255,255,255,.75);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--coach-bar);
+  }
+}
+
+.tooltip[data-level="exceeded"] .coachProgress {
+  background: #333333;
+}
+
+.tooltip .tipLink {
+  color: var(--coach-accent);
+  border-color: rgba(128,128,128,.2);
+}
+
+
+/* ===== COACH FINAL PALETTE ===== */
+
+.tooltip[data-level="completed"] {
+  --coach-bg: #aae4ff;
+  --coach-accent: #005779;
+  --coach-text: #111111;
+  --coach-muted: #345363;
+  --coach-bar: #00aeff;
+
+  background: #aae4ff !important;
+  color: #111111 !important;
+
+  &::after {
+    background: #aae4ff !important;
+  }
+}
+
+.tooltip[data-level="exceeded"] {
+  --coach-bg: #ffcc80;
+  --coach-accent: #111111;
+  --coach-text: #111111;
+  --coach-muted: #694719;
+  --coach-bar: #111111;
+
+  background: #ffcc80 !important;
+  color: #111111 !important;
+  border: 1px solid #ffbb55 !important;
+
+  .coachProgress {
+    background: rgba(255,255,255,.65);
+  }
+
+  .coachIcon {
+    color: #111111;
+  }
+
+  .coachStars svg {
+    fill: #111111;
+  }
+
+  &::after {
+    background: #ffcc80 !important;
+  }
+}

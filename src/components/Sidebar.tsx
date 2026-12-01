@@ -7,6 +7,12 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
   Calculator,
+  Wallet,
+  CalendarDays,
+  Users,
+  Phone,
+  Award,
+  BriefcaseBusiness,
   LogOut,
   X,
   ChartNoAxesColumn,
@@ -56,6 +62,43 @@ const NAVIGATION: NavSection[] = [
 ];
 
 // Rutas que "pertenecen" a una sección aunque su path sea distinto.
+const ASESOR_NAVIGATION: NavSection[] = [
+  {
+    title: "",
+    items: [
+      { label: "Inicio", href: "/asesor", icon: Home },
+    ],
+  },
+  {
+    title: "Gestión de préstamos",
+    items: [
+      { label: "Solicitudes", href: "/asesor#solicitudes", icon: ClipboardList },
+    ],
+  },
+  {
+    title: "Gestión de clientes",
+    items: [
+      { label: "Cartera de clientes", href: "/asesor#cartera", icon: Users },
+      { label: "Cobranza", href: "/asesor#cobranza", icon: Phone },
+      { label: "Caja diaria", href: "/asesor#caja", icon: Wallet },
+    ],
+  },
+  {
+    title: "Bonificaciones",
+    items: [
+      { label: "Control de bonificaciones", href: "/asesor#bonificaciones", icon: Award },
+    ],
+  },
+  {
+    title: "Herramientas",
+    items: [
+      { label: "Calendario de visitas", href: "/asesor#calendario", icon: CalendarDays },
+      { label: "Calculadora de préstamos", href: "/calculadora-prestamos", icon: Calculator },
+      { label: "Reportes", href: "/asesor#reportes", icon: BriefcaseBusiness },
+    ],
+  },
+];
+
 const ACTIVE_ALIAS: Record<string, string> = {
   // El expediente de solicitud se abre desde "Solicitudes recibidas".
   "/nuevas-solicitudes/expediente": "/nuevas-solicitudes",
@@ -215,9 +258,9 @@ export function SidebarView({
       </div>
 
       <nav className={styles.nav} aria-label="Secciones">
-        {NAVIGATION.map((section) => (
+        {((pathname === "/asesor" || pathname?.startsWith("/asesor/")) ? ASESOR_NAVIGATION : NAVIGATION).map((section) => (
           <div className={styles.section} key={section.title}>
-            <span className={styles.sectionTitle}>{section.title}</span>
+            {section.title && <span className={styles.sectionTitle}>{section.title}</span>}
 
             {section.items.map((item) => {
               const Icon = item.icon;
@@ -227,6 +270,18 @@ export function SidebarView({
                 <Link
                   key={item.label}
                   href={item.href}
+                  onClick={(event) => {
+                    if ((pathname === "/asesor" || pathname?.startsWith("/asesor/")) && [
+                      "/asesor#cartera",
+                      "/asesor#caja",
+                      "/asesor#bonificaciones",
+                      "/asesor#calendario",
+                      "/asesor#reportes",
+                    ].includes(item.href)) {
+                      event.preventDefault();
+                      window.alert(`${item.label}: módulo en preparación.`);
+                    }
+                  }}
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
                   data-tooltip={item.label}
@@ -244,10 +299,12 @@ export function SidebarView({
       </nav>
 
       <div className={styles.ctaWrap}>
-        <Link href="/nuevas-solicitudes" className={styles.cta} aria-label="Nueva solicitud" data-tooltip="Nueva solicitud">
+        {!(pathname === "/asesor" || pathname?.startsWith("/asesor/")) && (
+          <Link href="/nuevas-solicitudes" className={styles.cta} aria-label="Nueva solicitud" data-tooltip="Nueva solicitud">
           <Plus size={18} className={styles.icon} aria-hidden="true" />
           <span className={styles.label}>Nueva solicitud</span>
         </Link>
+        )}
 
         <LogoutAction />
       </div>
@@ -263,11 +320,16 @@ export default function Sidebar({
   onToggle: () => void;
 }) {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <SidebarView
       collapsed={collapsed}
-      pathname={pathname}
+      pathname={mounted ? pathname : null}
       onToggle={onToggle}
     />
   );

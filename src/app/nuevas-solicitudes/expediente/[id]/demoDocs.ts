@@ -92,7 +92,7 @@ const BIC = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 820" w
 <text x="60" y="80" font-family="Arial" font-size="14" font-weight="700" fill="#0079B3" letter-spacing="2">KIVO · DOCUMENTO DEMO</text>
 <text x="60" y="130" font-family="Arial" font-size="26" font-weight="700" fill="#0F1A22">Autorización de consulta</text>
 <text x="60" y="164" font-family="Arial" font-size="26" font-weight="700" fill="#0F1A22">Buró / BIC</text>
-<text x="60" y="214" font-family="Arial" font-size="15" fill="#24313B">Autorizo la consulta de mi histórico crediticio.</text>
+<text x="60" y="214" font-family="Arial" font-size="15" fill="#24313B">Autorizo la consulta de mi historial de préstamos.</text>
 ${[250, 276, 302, 354, 380, 406].map((y) => `<rect x="60" y="${y}" width="500" height="10" rx="5" fill="#C9D3DA"/>`).join("")}
 <text x="60" y="470" font-family="Arial" font-size="12" fill="#4A5560" letter-spacing="1">NOMBRE COMPLETO</text>
 <text x="60" y="492" font-family="Arial" font-size="18" font-weight="700" fill="#0F1A22">HUGO SOLIZ LÓPEZ</text>
@@ -110,7 +110,7 @@ ${[250, 276, 302, 354, 380, 406].map((y) => `<rect x="60" y="${y}" width="500" h
 const BURO = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 820" width="620" height="820">
 <rect width="620" height="820" fill="#FFFFFF" stroke="#C9D3DA" stroke-width="2"/>
 <rect width="620" height="96" fill="#0F1A22"/>
-<text x="40" y="44" font-family="Arial" font-size="14" font-weight="700" fill="#80D7FF">REPORTE DE INFORMACIÓN CREDITICIA</text>
+<text x="40" y="44" font-family="Arial" font-size="14" font-weight="700" fill="#80D7FF">REPORTE DE INFORMACIÓN DE PRÉSTAMOS</text>
 <text x="40" y="74" font-family="Arial" font-size="22" font-weight="700" fill="#FFFFFF">Buró / BIC · Documento demo</text>
 <text x="40" y="136" font-family="Arial" font-size="12" fill="#4A5560">TITULAR</text>
 <text x="40" y="158" font-family="Arial" font-size="18" font-weight="700" fill="#0F1A22">HUGO SOLIZ LÓPEZ</text>

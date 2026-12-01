@@ -13,6 +13,7 @@ import {
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./header.module.scss";
+import { usePathname } from "next/navigation";
 
 type Notificacion = {
   id: number;
@@ -91,6 +92,8 @@ const ICONOS = {
 } as const;
 
 export default function Header({ title }: { title?: string }) {
+  const pathname = usePathname();
+  const esAsesor = (pathname === "/asesor" || pathname?.startsWith("/asesor/"));
   const [notifOpen, setNotifOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [notificaciones, setNotificaciones] = useState<Notificacion[]>(NOTIFICACIONES);
@@ -249,11 +252,11 @@ export default function Header({ title }: { title?: string }) {
             onClick={toggleUser}
           >
             <span className={styles.avatar} aria-hidden="true">
-              GD
+              {esAsesor ? "A1" : "GD"}
             </span>
             <span className={styles.who}>
-              <strong>Gestor de Clientes Prueba 1</strong>
-              <small>Gestor de clientes</small>
+              <strong>{esAsesor ? "Asesor 1" : "Gestor de Clientes Prueba 1"}</strong>
+              <small>{esAsesor ? "Asesor de Préstamos" : "Gestor de clientes"}</small>
             </span>
             <ChevronDown size={16} className={userOpen ? styles.chevronUp : ""} />
           </button>
@@ -265,7 +268,7 @@ export default function Header({ title }: { title?: string }) {
           >
             <div className={styles.userMenuHead}>
               <span>Sesión iniciada como</span>
-              <strong>gestor_clientes_1@example.com</strong>
+              <strong>{esAsesor ? "asesor_1@example.com" : "gestor_clientes_1@example.com"}</strong>
             </div>
 
             <div className={styles.userMenuSep} />

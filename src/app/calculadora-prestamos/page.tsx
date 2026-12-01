@@ -72,7 +72,7 @@ type Resultado = {
 const TIPOS_PRESTAMO = [
   "Préstamos amortizables asalariados",
   "Préstamos amortizables independientes",
-  "Microcrédito",
+  "Micropréstamo",
 ];
 const TIPOS_PERSONA = ["Persona natural", "Persona jurídica"];
 

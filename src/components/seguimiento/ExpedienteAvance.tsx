@@ -2,7 +2,7 @@
 
 import { createPortal } from 'react-dom';
 
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   Check, ChevronDown, ClipboardList, Route, ClipboardCheck, Clock3, FileSignature, UserRoundCheck, Wallet, X,
 } from 'lucide-react';
@@ -10,6 +10,10 @@ import { construirSeguimiento, type PasoVista, type SubpasoVista } from './const
 import type { FluEvento, Requisito } from './seguimiento.config';
 import { fecha, fechaCorta, fechaDia, haceCuanto } from './formato';
 import styles from './ExpedienteAvance.module.scss';
+
+const SeleccionPasoContext = createContext<{
+  current: ((paso: PasoVista) => void) | null;
+} | null>(null);
 
 const ICONOS = [ClipboardCheck, UserRoundCheck, Clock3, FileSignature, Wallet];
 
@@ -24,9 +28,10 @@ export default function ExpedienteAvance({
   requisitos = [],
 }: Props) {
   const pasos = construirSeguimiento(historial);
+  const seleccion = useRef<((paso: PasoVista) => void) | null>(null);
 
   return (
-    <>
+    <SeleccionPasoContext.Provider value={seleccion}>
       <AvanceMinimal pasos={pasos} historial={historial} />
 
       <Bitacora
@@ -34,7 +39,7 @@ export default function ExpedienteAvance({
         historial={historial}
         requisitos={requisitos}
       />
-    </>
+    </SeleccionPasoContext.Provider>
   );
 }
 
@@ -46,6 +51,7 @@ function AvanceMinimal({
   historial: FluEvento[];
 }) {
   const [visibleHasta, setVisibleHasta] = useState(-1);
+  const seleccion = useContext(SeleccionPasoContext);
 
   const ultimo = ordenarEventos(historial).at(-1);
   const cerrado = ultimo ? esRechazo(ultimo) : false;
@@ -154,7 +160,10 @@ function AvanceMinimal({
                   </span>
                 )}
 
-                <div
+                <button
+                  type="button"
+                  onClick={() => seleccion?.current?.(p)}
+                  aria-controls="kivo-hw-panel"
                   className={[
                     styles.amStep,
                     styles['am_' + estado],
@@ -207,7 +216,7 @@ function AvanceMinimal({
                     </span>
                   </span>
 
-                </div>
+                </button>
 
               </li>
             );
@@ -718,6 +727,18 @@ function Bitacora({
     );
   };
 
+  const seleccionCompartida = useContext(SeleccionPasoContext);
+
+  useEffect(() => {
+    if (!seleccionCompartida) return;
+
+    seleccionCompartida.current = seleccionarPaso;
+
+    return () => {
+      seleccionCompartida.current = null;
+    };
+  });
+
   const navegar = (direccion: number) => {
     cancelarRecorrido();
     if (!paso) return;
@@ -775,71 +796,7 @@ function Bitacora({
         </div>
       )}
 
-      {/* NIVEL 1: ETAPAS HORIZONTALES */}
 
-      <nav
-        className={styles.hwNavigation}
-        aria-label="Etapas del trámite"
-      >
-        <ol className={styles.hwTabs}>
-          {pasos.map(p => (
-            <li key={p.numero}>
-              <button
-                type="button"
-                aria-pressed={numeroPaso === p.numero}
-                aria-controls="kivo-hw-panel"
-                onClick={() => seleccionarPaso(p)}
-                className={[
-                  styles.hwTab,
-                  !hwAnimating && numeroPaso === p.numero
-                    ? styles.hwTabSelected
-                    : '',
-                  hwAnimating && hwAnimatedStage === p.numero
-                    ? styles.hwTabTravel
-                    : '',
-                  hwArrived
-                    && !hwCancelled
-                    && p.numero === etapaObjetivo
-                    && numeroPaso === p.numero
-                    ? styles.hwTabArrived
-                    : '',
-                ].join(' ')}
-              >
-
-                <span className={styles.hwTabNumber}>
-                  {String(p.numero).padStart(2, '0')}
-                </span>
-
-                {p.estado === 'actual' && !cerrado && (
-                  <span className={styles.hwNow}>Ahora</span>
-                )}
-
-                <span
-                  className={[
-                    styles.hwCardBlob,
-                    styles['hwCardBlob_' + p.estado],
-                  ].join(' ')}
-                  aria-hidden="true"
-                />
-
-                <span className={styles.hwStageIcon}>
-                  <WorkflowIcon nombre={p.titulo} size={38} />
-                </span>
-
-                <span className={styles.hwTabTitle}>
-                  {p.titulo}
-                </span>
-
-                <small className={
-                  styles['hwText_' + p.estado]
-                }>
-                  {etiquetaEstado(p.estado)}
-                </small>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
 
       <div
         id="kivo-hw-panel"
